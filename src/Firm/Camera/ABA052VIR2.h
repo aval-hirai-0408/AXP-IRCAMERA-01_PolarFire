@@ -105,6 +105,8 @@
 //#define MODE_UPDATE_ALL_MULTI				// Update All Multi
 //#define MODE_CXP_CRC_SOFT					// CoaxPress CRC Soft Mode
 
+#define MODE_INT	//@@@2
+
 
 //----------------------------------------------------------------------------------
 // Bit数
@@ -801,10 +803,10 @@
 #define PELTIER_DEFAULT_TEMP				(20*CAMERA_SAVE_TEMP_UNIT)
 
 // Sensor Alarm
-//@@@1#define SENSOR_DEFAULT_LOW_TEMP		(30*CAMERA_SAVE_TEMP_UNIT)
-//@@@1#define SENSOR_DEFAULT_HIGH_TEMP		(35*CAMERA_SAVE_TEMP_UNIT)
-#define SENSOR_DEFAULT_LOW_TEMP				(20*CAMERA_SAVE_TEMP_UNIT)
-#define SENSOR_DEFAULT_HIGH_TEMP			(21*CAMERA_SAVE_TEMP_UNIT)
+#define SENSOR_DEFAULT_LOW_TEMP				(30*CAMERA_SAVE_TEMP_UNIT)
+#define SENSOR_DEFAULT_HIGH_TEMP			(35*CAMERA_SAVE_TEMP_UNIT)
+//@@@1#define SENSOR_DEFAULT_LOW_TEMP		(20*CAMERA_SAVE_TEMP_UNIT)
+//@@@1#define SENSOR_DEFAULT_HIGH_TEMP		(21*CAMERA_SAVE_TEMP_UNIT)
 
 // Case Limit
 #define CASE_DEFAULT_LOW_TEMP				(80*CAMERA_SAVE_TEMP_UNIT)
@@ -821,6 +823,8 @@
 #define FFC_DEFAULT_MODE					(0x11)
 #define DPC_DEFAULT_MODE					(0x01)
 #define FFC_CORMODE_DEFAULT					(1)
+
+#define DPC_DMA_SIZE_DEFAULT				(2056 * DPC_WIDTH_DATA_ALIGH)
 
 // LUT
 #define LUT_DEFAULT_FORMAT					(1) 			// LUT Format

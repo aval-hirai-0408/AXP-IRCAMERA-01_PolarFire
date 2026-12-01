@@ -239,6 +239,7 @@ int hwInitialize (int cpuType)
 	}
 #endif
 
+
 	//------------------------------------------------------------
 	// ボードエラーステータス初期化
 	//------------------------------------------------------------
@@ -252,6 +253,7 @@ int hwInitialize (int cpuType)
 		firmErrorAttention (status);
 	
 //@@@1
+#if 0
 	{
 	int h, w;
 		// DPC初期化
@@ -263,6 +265,10 @@ int hwInitialize (int cpuType)
 			}
 		}
 	}
+	
+	OUT32 (FPGA_DPC_DMA_ADRS, DPC_MEMORY_ADRS);
+	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, (512*2056));
+#endif	
 //@@@1
 	
 #if 0 //@@@1
@@ -442,6 +448,7 @@ int hwInitialize2 (int mode)
 	if ((status = ipuFfcInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
+#endif //@@@1
 
 	//------------------------------------------------------------
 	// DPC初期化
@@ -451,6 +458,7 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
+#if 0	//@@@1
 	//------------------------------------------------------------
 	// LUT初期化
 	//------------------------------------------------------------

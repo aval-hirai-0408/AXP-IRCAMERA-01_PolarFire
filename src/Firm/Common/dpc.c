@@ -46,16 +46,17 @@ extern unsigned short *pImageSrc;				// 検出用入力画像の先頭を指す�
 //	[ INPUT ]
 //		flashAdrs			：Flashアドレス
 //		memAdrs				：DPCメモリアドレス
+//		dpcSize				：DPCサイズ
 //		mode				：0=無効/1=有効
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int dpcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode)
+int dpcInitialize (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode)
 {
 	int status;
 	
-	status = dpcInitializeMain (flashAdrs, memAdrs, mode, DPC_USER);
+	status = dpcInitializeMain (flashAdrs, memAdrs, dpcSize, mode, DPC_USER);
 	return (status);
 }
 
@@ -66,16 +67,17 @@ int dpcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode)
 //	[ INPUT ]
 //		flashAdrs			：Flashアドレス
 //		memAdrs				：DPCメモリアドレス
+//		dpcSize				：DPCサイズ
 //		mode				：0=無効/1=有効
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int dpcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode)
+int dpcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode)
 {
 	int status;
 	
-	status = dpcInitializeMain (flashAdrs, memAdrs, mode, DPC_ADMIN);
+	status = dpcInitializeMain (flashAdrs, memAdrs, dpcSize, mode, DPC_ADMIN);
 	return (status);
 }
 
@@ -86,13 +88,14 @@ int dpcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode)
 //	[ INPUT ]
 //		flashAdrs			：Flashアドレス
 //		memAdrs				：DPCメモリアドレス
+//		dpcSize				：DPCメモリサイズ
 //		mode				：0=無効/1=有効
 //		userMode			：0=Noraml/1=Admin
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, int userMode)
+int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode, int userMode)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int mark;
@@ -173,6 +176,7 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, i
 	}
 	else
 	{
+#if 0	//@@@1
 		// 欠陥補正データの読み込み
 		if (userMode == DPC_USER)
 			dpcToMemory (flashAdrs, memAdrs);
@@ -181,13 +185,14 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, i
 
 		// 欠陥画素補正数設定
 		OUT32 (FIRM_DATA_DPC_NUM_ADRS, mark);
+#endif //@@1
 	}
 
 	// キャッシュFlash
 	cacheFlush ();
 
 	// DPCパラメータ初期化 & Enable
-	dpcRegInit (memAdrs, DPC_MEMORY_NEW_SIZE, mode);
+	dpcRegInit (memAdrs, dpcSize, mode);
 	sprintf (gLogMsgBuff, "DPC Initialize Flash = 0x%x, Memory = 0x%x, Size = 0x%x, Mode = %d\n", flashAdrs, memAdrs, DPC_MEMORY_NEW_SIZE, mode);
 	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 	
@@ -232,6 +237,9 @@ int dpcRegInit (unsigned int adrs, unsigned int size, int mode)
 	// Set Address
 	OUT32 (FPGA_DPC_DMA_ADRS, adrs);
 
+	// Set Size
+	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, size);
+	
 	if (size == 0)
 	{
 		// DPC Disable
@@ -583,7 +591,7 @@ int dpcLoadAdmin (int dpcNum)
 int dpcLoadMain (int dpcNum, int userMode)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int memAdrs, flashAdrs;
+	unsigned int memAdrs, flashAdrs, dpcSize;
 	int startFlag = 0;
 
 	// Check dpcNum Parameter
@@ -605,6 +613,10 @@ int dpcLoadMain (int dpcNum, int userMode)
 	if ((status = dpcGetMemAdrs (dpcNum, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	// DPC Size取得
+	if ((status = dpcGetSize (dpcNum, &dpcSize)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (userMode == DPC_USER)
 	{
 		// DPC Flashアドレス取得
@@ -612,7 +624,7 @@ int dpcLoadMain (int dpcNum, int userMode)
 			goto _DONE;
 
 		// DPC初期化
-		if ((status = dpcInitialize (flashAdrs, memAdrs, FPGA_DPC_CTRL_ENABLE_BIT)) != AVAL_STATUS_SUCCESS)
+		if ((status = dpcInitialize (flashAdrs, memAdrs, dpcSize, FPGA_DPC_CTRL_ENABLE_BIT)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
 	}
@@ -623,7 +635,7 @@ int dpcLoadMain (int dpcNum, int userMode)
 			goto _DONE;
 
 		// DPC初期化
-		if ((status = dpcInitializeAdmin (flashAdrs, memAdrs, FPGA_DPC_CTRL_ENABLE_BIT)) != AVAL_STATUS_SUCCESS)
+		if ((status = dpcInitializeAdmin (flashAdrs, memAdrs, dpcSize, FPGA_DPC_CTRL_ENABLE_BIT)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 	}
 
@@ -879,12 +891,52 @@ int dpcGetMemAdrs (int dpcNum, unsigned int *pAdrs)
 	if (pAdrs == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "DPC Memory Adrs pMemAdrs Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "DPC Memory Adrs NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
 	// Get Memory Address
 	*pAdrs = DPC_MEMORY_ADRS;
+
+_DONE:
+	return (status);
+}
+
+
+
+//**********************************************************************************
+//	DPC Size取得
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		dpcNum				：DPC番号
+//		pSize				：DPC Sizeを格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int dpcGetSize (int dpcNum, unsigned int *pSize)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	
+	// Check dpcNum Parameter
+	if ((dpcNum < DPC_NUMBER_MIN) || (dpcNum > DPC_NUMBER_MAX))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "DPC Size Num(%d) Parameter Error.(Min:%d / Max:%d)\n", dpcNum, DPC_NUMBER_MIN, DPC_NUMBER_MAX);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}
+
+	// Check pAdpSizers Parameter
+	if (pSize == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "DPC Size NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// Get Memory Address
+	*pSize = IN32(FPGA_DPC_DMA_SIZE_ADRS);
 
 _DONE:
 	return (status);
@@ -918,7 +970,7 @@ int dpcGetFlashAdrs (int dpcNum, unsigned int *pAdrs)
 	if (pAdrs == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "DPC Flash pMemAdrs Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "DPC Flash NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -3000,12 +3052,17 @@ int dpcGridMain (int x, int y, int mode)
 #endif
 
 	// Width Max
-	if ((status = roiGetAreaWidthMax (&width)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaWidthMax (&width)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
+	width = sensorWidth();
+	
 	// Height Max
-	if ((status = roiGetAreaHeightMax (&height)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaHeightMax (&height)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
+	
+	height = sensorHeight();
+
 
 	// Check x Parameter
 	if ((x < 0) || (x >= width))
@@ -3814,6 +3871,10 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	int dpcMapMode/*, dpcMapFlashMode*/;
 #endif
 
+	// @@@1
+	DEBUG_PRINT_FORCE("DPC Map Start\n");
+	// @@@1
+	
 	// Check pAdrs Parameter
 	if (pAdrs == NULL)
 	{
@@ -3834,6 +3895,7 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	if ((status = roiGetAreaFlag (&areaMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+#if 0	//@@@1
 	// Width
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 		width = WidthMax();
@@ -3854,6 +3916,27 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 
 	// OffsetY
 	offsetY = IMG_HEIGHT_OFFSET;
+#else	//@@@1
+	
+	// Width
+	width = sensorWidth();
+
+	// Height
+	height = sensorHeight();
+
+	// Width Max
+	widthMax = sensorWidth();
+
+	// Height Max
+	heightMax = sensorHeight();
+
+	// OffsetX
+	offsetX = 0;
+
+	// OffsetY
+	offsetY = 0;
+	
+#endif //@@@1
 
 	// Get Flip
 #if !defined (MODE_SENSOR_XFLIP)
@@ -3921,6 +4004,13 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 		{
 			// 0=欠陥画素/1=正常画素
 			data = IN8 ((memadrs2 + ix));
+			
+			if (data == 0xff)
+			{
+				xPixel+=8;
+				continue;	// 欠陥なし
+			}
+			
 			for (bit=0; bit<8; bit++, xPixel++)
 			{
 				if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
@@ -4024,6 +4114,9 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	*pCount = count;
 
 _DONE:
+	// @@@1
+	DEBUG_PRINT_FORCE("DPC Map End\n");
+	// @@@1
 	return (status);
 }
 

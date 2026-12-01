@@ -41,18 +41,9 @@ UART_instance_t g_uart;
 void read_program_from_flash_and_copy_to_ddr(void);
 static void Bootloader_JumpToApplication(uint32_t stack_location, uint32_t reset_vector);
 void delay1 (volatile uint32_t n);
+int getDipsw (unsigned int *pDipsw);
 //void debugFunc(void);
 
-
-//----------------------------------------------------------------------------------
-// function defined
-//----------------------------------------------------------------------------------
-#if 0
-extern void FLASH_init (void);
-extern void FLASH_global_unprotect (void);
-extern void FLASH_read_device_id (uint8_t * manufacturer_id, uint8_t * device_id);
-extern void FLASH_read (uint32_t address, uint8_t * rx_buffer, size_t size_in_bytes);
-#endif
 
 //**********************************************************************************
 // Main
@@ -68,6 +59,9 @@ int loaderMain (void)
     char *ptr8;
 	//uint8_t rx_data[BUFFER_UART_SIZE];
 	//size_t rx_size;
+
+    // LED Power Boot
+    OUT32(FPGA_GPIO_LED_ADRS, 1);
 
 	// UART Initialize
 	UART_init (&g_uart, COREUARTAPB0_BASE_ADDR, BAUD_VALUE_115200, (DATA_8_BITS | NO_PARITY));
@@ -124,10 +118,11 @@ int loaderMain (void)
 //	[ OUTPUT ]
 //		-
 //==================================================================================
-#if 1
 void read_program_from_flash_and_copy_to_ddr(void)
 {
 	volatile uint32_t i, j;
+	unsigned int flashAdrs;
+	unsigned int dipsw;
 
 	// Initialize
 	qspiFlashInitialize ();
@@ -136,55 +131,22 @@ void read_program_from_flash_and_copy_to_ddr(void)
 	//for (i=0; i<DDR_APP_MAX_SIZE; i=i+4)
 		//*(volatile uint32_t*)(DDR_BASE_ADDRESS+i) = 0x55555555;
 
+	// Get Dipsw
+	getDipsw (&dipsw);
+
+	if ((dipsw & 0x01) != 0)
+		flashAdrs = FLASH_PRGRAM_START_BACKUP_ADRS;
+	else
+		flashAdrs = FLASH_PRGRAM_START_ADRS;
+	
 	// Load
 	for (i=0;i <DDR_APP_MAX_SIZE; i=i+FLASH_READ_SIZE)
 	{
-		#if 1
-
-		qspiFlashRead ((FLASH_PRGRAM_START_ADRS+i), (unsigned char *)(DDR_BASE_ADDRESS+i), FLASH_READ_SIZE);
-
-		#else
-		
-		qspiFlashRead ((FLASH_PRGRAM_START_ADRS+i), &g_read_buf[0], FLASH_READ_SIZE);
-
-        for(j=0;j<FLASH_READ_SIZE;j++)
-			*(volatile uint8_t*)(DDR_BASE_ADDRESS+i+j) = g_read_buf[j];
-		
-		#endif
+		qspiFlashRead ((flashAdrs+i), (unsigned char *)(DDR_BASE_ADDRESS+i), FLASH_READ_SIZE);
 	}
 	
 	return;
 }
-#else
-void read_program_from_flash_and_copy_to_ddr(void)
-{
-	volatile uint32_t i, j;
-	volatile uint32_t address;
-	uint8_t manufacturer_id, device_id;
-
-	address = FLASH_PRGRAM_START_ADRS;
-
-	// Initialize
-	FLASH_init();
-	FLASH_global_unprotect();
-	FLASH_read_device_id (&manufacturer_id, &device_id);
-
-	//ddr memory initialization with 0x55
-	for (i=0; i<DDR_APP_MAX_SIZE; i=i+4)
-		*(volatile uint32_t*)(DDR_BASE_ADDRESS+i) = 0x55555555;
-
-	// Load
-	for (i=0;i <DDR_APP_MAX_SIZE; i=i+FLASH_READ_SIZE)
-	{
-		FLASH_read ((address+i), &g_read_buf[0], FLASH_READ_SIZE);
-
-        for(j=0;j<FLASH_READ_SIZE;j++)
-			*(volatile uint8_t*)(DDR_BASE_ADDRESS+i+j) = g_read_buf[j];
-	}
-	
-	return;
-}
-#endif
 
 
 //**********************************************************************************
@@ -234,6 +196,51 @@ void delay1 (volatile uint32_t n)
 {
 	while(n)
 		n--;
+}
+
+
+//**********************************************************************************
+//	DIPSW取得
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		pDipsw				：DIPSWを格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int getDipsw (unsigned int *pDipsw)
+{
+	unsigned int data;
+	int i;
+
+	// Clear Read End
+	OUT32 (FPGA_GPIO_DIPSW_ADRS, FPGA_GPIO_DIPSW_READEND_BIT);
+
+	// Request
+	OUT32 (FPGA_GPIO_DIPSW_ADRS, FPGA_GPIO_DIPSW_REQEST_BIT);
+	
+	// Check Read End
+	for (i=0; i<DIPSW_TIMEOUT; i++)
+	{
+		data = IN32 (FPGA_GPIO_DIPSW_ADRS);
+		if (data & FPGA_GPIO_DIPSW_READEND_BIT)
+			break;
+	}
+	
+	if (i >= DIPSW_TIMEOUT)
+	{
+		*pDipsw = 0;
+	}
+	else
+	{
+		// Get Dipsw
+		data = IN32 (FPGA_GPIO_DIPSW_ADRS);
+		data >>= FPGA_GPIO_DIPSW_VALUE_SHIFT;
+		
+		*pDipsw = ~data & FPGA_GPIO_DIPSW_VALUE_MASK;
+	}
+	
+	return (0);
 }
 
 

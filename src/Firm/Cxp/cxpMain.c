@@ -167,12 +167,21 @@ int cxpMain (void)
 	//------------------------------------------------------------
 	// CXP Interrupt Enable
 	//------------------------------------------------------------
+	//@@@2
+	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT2_IRQn);
-
+	#endif
+	//@@@2
+	
 	//------------------------------------------------------------
 	// CXP Rx Interrupt Enable
 	//------------------------------------------------------------
 	cxpSetRecvIntMode (MODE_ENABLE);
+		
+	//------------------------------------------------------------
+	// Set LED
+	//------------------------------------------------------------
+	cxpSetBootEnd ();
 	
 	//------------------------------------------------------------
 	// Main Loop
@@ -538,93 +547,6 @@ int cxpUserInit (void)
 
 	return (status);
 }
-
-
-//**********************************************************************************
-//	LED制御
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		linlState			：リンクステータス
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int cxpLedControl (int linlState)
-{
-	unsigned int value, value2nd;
-	int port;
-
-	//getLed (LED_NUM1, (int*) &value);
-	value = IN32 (FIRM_DATA_CXP_LED1_ADRS);
-	if (value == LED_PATTERN2) // HW Error
-		goto _DONE;
-
-	// Waitステータス取得
-	value = IN32(GENICAM_ACQUISITION_TRGWAIT_ADRS);
-	value2nd = IN32(GENICAM_ACQUISITION_FRAME_TRGWAIT_ADRS);
-
-	if (value == 1 || value2nd == 1)
-	{
-		for (port=0; port<CXP_PORT_COUNT; port++)
-		{
-			// Link Downならば何もしない
-			if ((linlState & (1<<port)) == 0)
-				continue;
-
-			cxpGetLed (port, (int*) &value);
-
-			if (value != LED_WAIT_CMD)
-			{
-				// Wait
-				cxpSetLed (port, LED_WAIT_CMD);	// slow pulse orange
-			}
-		}
-	}
-	else
-	{
-		// No waiting an action and trigger
-		// Streaming
-		value = IN32(GENICAM_ACQUISITION_ACTIVE_ADRS);
-
-		// Now under AcquisitionActive but no streaming
-		value2nd = IN32(GENICAM_ACQUISITION_TRANSFER_ADRS); // Acquisition Transfer
-
-		if (value == 1 || value2nd == 1)
-		{
-			for (port=0; port<CXP_PORT_COUNT; port++)
-			{
-				// Link Downならば何もしない
-				if ((linlState & (1<<port)) == 0)
-					continue;
-
-				// FPGAが制御するため、何もしない
-				//cxpSetLed(port, LED_PATTERN7);	// Fast flush green
-			}
-		}
-		else
-		{
-			for (port=0; port<CXP_PORT_COUNT; port++)
-			{
-				// Link Downならば何もしない
-				if ((linlState & (1<<port)) == 0)
-					continue;
-
-				// Just the state where stay a connection active.
-				cxpGetLed(port, (int*) &value);
-
-				// Streaming or Trigger wait
-				if ((value == LED_STREAMING) || (value == LED_WAIT_CMD))
-				{
-					cxpSetLed (port, LED_PATTERN5);	// Lighting
-				}
-			}
-		}
-	}
-
-_DONE:
-	return (AVAL_STATUS_SUCCESS);
-}
-
 
 
 //**********************************************************************************

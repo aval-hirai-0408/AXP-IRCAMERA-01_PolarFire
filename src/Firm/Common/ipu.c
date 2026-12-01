@@ -200,11 +200,11 @@ int ipuDpcInitialize (void)
 	dpcMemAdrs = DPC_MEMORY_ADRS;
 
 	//------------------------------------------------------------
-	// DPCサイズ取得(未サポート)
+	// DPCサイズ取得
 	//------------------------------------------------------------
 	adrs = 0;
 	dpcSize = 0;
-	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_DPC_ADRS, &adrs, &dpcSize);
+	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_DPC_MEM_SIZE, &adrs, &dpcSize);
 	if ((adrs == 0) && (dpcSize == 0))
 		dpcSize = 0;
 
@@ -235,7 +235,7 @@ int ipuDpcInitialize (void)
 	OUT32 (FIRM_DATA_DPC_ADJUST_MODE_ADRS, DPC_ADJUST_MODE_DEFAULT);
 
 	// DPC初期化
-	if ((status = dpcInitialize (dpcFlash, dpcMemAdrs, dpcEnable)) != AVAL_STATUS_SUCCESS)
+	if ((status = dpcInitialize (dpcFlash, dpcMemAdrs, dpcSize, dpcEnable)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	//------------------------------------------------------------

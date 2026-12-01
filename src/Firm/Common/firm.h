@@ -1625,7 +1625,6 @@ int cmdHistoryClearHelp (void *str);
 //cxpMain.c
 int cxpMain (void);
 int cxpUserInit (void);
-int cxpLedControl (int linkState);
 int cxpLedLinkState (unsigned int *pLinkStatus);
 int cxpLedConnectionDetection (void);
 int cxpLedConnectioned (void);
@@ -1698,6 +1697,9 @@ int cxpGetDataToRegData (unsigned int data, unsigned int *pRegData);
 int cxpGetRegToConnection (unsigned int regData, unsigned int *pCxpConnection);
 int cxpSetLed (int port, int mode);
 int cxpGetLed (int port, int *pMode);
+int cxpSetRecvCmd (void);
+int cxpSetAckCmd (void);
+int cxpSetBootEnd (void);
 int cxpGetStreamId (int port, unsigned int *pId);
 int cxpSetStreamId (int port, unsigned int id);
 int cxpSetRateReg (unsigned int data);
@@ -1850,9 +1852,9 @@ int dmaStart (unsigned char *pBuffer);
 int dmaWait (void);
 
 // dpc.c
-int dpcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode);
-int dpcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode);
-int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, int userMode);
+int dpcInitialize (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode);
+int dpcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode);
+int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned int dpcSize, int mode, int userMode);
 int dpcRegInit (unsigned int adrs, unsigned int size, int mode);
 int dpcSetMode (int mode);
 int dpcGetMode (int *pMode);
@@ -1870,6 +1872,7 @@ int dpcSaveAdmin (int dpcNum);
 int dpcSaveMain (int dpcNum, int userMode);
 int dpcGetParam (unsigned int *pMemAdrs, unsigned int *pSize, int *pMode);
 int dpcGetMemAdrs (int dpcNum, unsigned int *pAdrs);
+int dpcGetSize (int dpcNum, unsigned int *pSize);
 int dpcGetFlashAdrs (int dpcNum, unsigned int *pAdrs);
 int dpcGetFlashAdrsAdmin (int dpcNum, unsigned int *pAdrs);
 int dpcGetFlashImpossibleAdrs (int dpcNum, unsigned int *pAdrs);

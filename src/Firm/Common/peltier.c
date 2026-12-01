@@ -265,10 +265,15 @@ int peltierInitialize (void)
 	}
 #endif // #if defined (MODE_PELTIER)
 
+	
 	//------------------------------------------------------------
 	// Sensor Alarm Interrupt
 	//------------------------------------------------------------
-    MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT5_IRQn);
+	//@@@2
+	#if defined (MODE_INT)
+	MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT5_IRQn);
+	#endif
+	//@@@2
 
 	//------------------------------------------------------------
 	// Peltier Sensor Alarm Interrupt Enable
@@ -285,14 +290,21 @@ int peltierInitialize (void)
 	// FPGA Alarm Interrupt Enable
 	//------------------------------------------------------------
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
+	//@@@2
+	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT3_IRQn);
+	#endif
+	//@@@2
 #endif
 
 	//------------------------------------------------------------
 	// Case Alarm Interrupt Enable
 	//------------------------------------------------------------
+	//@@@2
+	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT6_IRQn);
-
+	#endif
+	//@@@2
 
 _DONE:
 	return (status);
@@ -389,6 +401,9 @@ void MIV_PLIC_EXT6_IRQHandler (void)
 {
 	unsigned int intStatus, intEnable;
 	unsigned int tempStatus, abnormalStatus;
+	//@@@1
+	double dTemp;
+	//@@@1
 
 	// Get Status
 	intStatus = IN32 (FPGA_GPIO_INT_STATUS_ADRS);
@@ -397,7 +412,8 @@ void MIV_PLIC_EXT6_IRQHandler (void)
 	caseGetIntEnable (&intEnable);
 
 	//@@@1
-	DEBUG_PRINT_FORCE("@@@1 case Temp Int = 0x%x / Enable = 0x%x\n", intStatus, intEnable);
+	peltierGetCaseTemp(&dTemp);
+	DEBUG_PRINT_FORCE("@@@1 case Temp Int = 0x%x / Enable = 0x%x / Temp = %f\n", intStatus, intEnable, dTemp);
 	//@@@1
 
 	// Clear Interrupt
@@ -454,6 +470,93 @@ void MIV_PLIC_EXT6_IRQHandler (void)
 	return;
 }
 
+#if 0
+//**********************************************************************************
+//	Case温度割り込み
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		-
+//==================================================================================
+void aaaaa (void)
+{
+	unsigned int intStatus, intEnable;
+	unsigned int tempStatus, abnormalStatus;
+	//@@@1
+	double dTemp;
+	//@@@1
+	static unsigned int count = 0;
+
+	// Get Status
+	//intStatus = IN32 (FPGA_GPIO_INT_STATUS_ADRS);
+	if ((count&1) == 0)
+		intStatus = FPGA_GPIO_STATUS_CASE_HIGH_BIT;
+	else
+		intStatus = FPGA_GPIO_STATUS_CASE_LOW_BIT;
+
+	// Get Interrupt Enable
+	caseGetIntEnable (&intEnable);
+
+	//@@@1
+	peltierGetCaseTemp(&dTemp);
+	DEBUG_PRINT_FORCE("@@@2 case Temp Int = 0x%x / Enable = 0x%x / Temp = %f\n", intStatus, intEnable, dTemp);
+	//@@@1
+
+	// Clear Interrupt
+	OUT32 (FPGA_GPIO_INT_STATUS_ADRS, intStatus);
+
+	// Mask
+	intStatus &= intEnable;
+
+	// 温度上限値異常
+	if (intStatus & FPGA_GPIO_STATUS_CASE_HIGH_BIT)
+	{
+		// ステータス設定
+		tempStatus = IN32 (BOARD_STATUS_TEMP_ADRS);
+		OUT32 (BOARD_STATUS_TEMP_ADRS, (tempStatus | CASE_TEMP_STATUS));
+
+		// Case温度上限カウント
+		gPeltierCaseUpperTempCount++;
+
+		// Case温度上限カウント
+		OUT32 (BOARD_STATUS_CASE_TEMP_ADRS, gPeltierCaseUpperTempCount);
+
+		// HW System Error
+		ledHwSystemErrorState ();
+		
+		// Peltier Interrupt Case Over Disable / Case Under Enable
+		intEnable &= ~FPGA_GPIO_INT_CASE_HIGH_BIT;
+		intEnable |= FPGA_GPIO_INT_CASE_LOW_BIT;
+		caseSetIntEnable (intEnable);
+	}
+	
+	// 温度下限値異常
+	if (intStatus & FPGA_GPIO_STATUS_CASE_LOW_BIT)
+	{
+		// センサ温度下限カウント
+		gPeltierCaseLowerTempCount++;
+
+		// Peltier Interrupt Case Over Enable / Case Under Disable
+		intEnable &= ~FPGA_GPIO_INT_CASE_LOW_BIT;
+		intEnable |= FPGA_GPIO_INT_CASE_HIGH_BIT;
+		caseSetIntEnable (intEnable);
+
+		// ステータスクリア
+		tempStatus = IN32 (BOARD_STATUS_TEMP_ADRS);
+		OUT32 (BOARD_STATUS_TEMP_ADRS, (tempStatus & ~CASE_TEMP_STATUS));
+
+		// AbnormalStatusも取得
+		tempGetAbnormalStatus (&abnormalStatus);
+		
+		// HW System ErrorClear
+		if ((tempStatus == 0) && (abnormalStatus == 0))
+			ledConnectStateForce ();
+	}
+	
+	return;
+}
+#endif
 
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
 //**********************************************************************************
@@ -1810,7 +1913,10 @@ int peltierGetCaseTemp (double *pTemp)
 
 	// データ取得
 	reg32 = IN32 (FPGA_PELTIER_CASE_TEMP_ADRS) & FPGA_PELTIER_VERSION2_CASE_TEMP_MASK;
-
+//@@@1
+	DEBUG_PRINT_FORCE("Data = 0x%x\n", reg32);
+//@@@1
+	
 	// 小数点計算
 	data32 = reg32 & FPGA_PELTIER_VERSION2_CASE_TEMP_DECIMAL_MASK;
 	dataD = (double)((double)data32 / (double)(1<<FPGA_PELTIER_VERSION2_CASE_TEMP_REAL_SHIFT));
@@ -1831,7 +1937,7 @@ int peltierGetCaseTemp (double *pTemp)
 		// 小数点加算
 		dataD = (double)(double)(data32 + dataD);
 	}
-
+	
 	// 温度設定
 	*pTemp = dataD;
 

@@ -314,7 +314,7 @@ int ledCmdExeState (void)
 {
 	// CameraLinkのみ
 	if (gInterFaceID == INTERFACE_CAMERALINK)
-		setLed (LED_STATE2, LED_COMMAND);
+		setLed (LED_STATE, LED_COMMAND);
 
 	return (AVAL_STATUS_SUCCESS);
 }
@@ -333,8 +333,8 @@ int ledDiagnosticState (void)
 {
 	int saveLedPattern = -1;
 
-	getLed (LED_STATE2, &saveLedPattern);
-	setLed (LED_STATE2, LED_DIAG);
+	getLed (LED_STATE, &saveLedPattern);
+	setLed (LED_STATE, LED_DIAG);
 
 	return (saveLedPattern);
 }

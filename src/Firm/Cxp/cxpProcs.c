@@ -446,6 +446,11 @@ int cxpProcs (int port)
 	}
 	#endif
 
+	//------------------------------------------------------------
+	// Set LED
+	//------------------------------------------------------------
+	cxpSetRecvCmd ();
+
 	//============================================================
 	//============================================================
 	//============================================================
@@ -761,6 +766,11 @@ int cxpProcs (int port)
 	}
 
 _DONE:
+	//------------------------------------------------------------
+	// Set LED
+	//------------------------------------------------------------
+	cxpSetAckCmd ();
+
 	return (status);
 }
 
@@ -789,6 +799,11 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 	unsigned char *ptrSrc8, *ptrDes8, *ptrDes8_DDR;
 	unsigned int *ptrL;
 	unsigned int saveAckSize;
+
+	//------------------------------------------------------------
+	// Set LED
+	//------------------------------------------------------------
+	cxpSetRecvCmd ();
 
 	#if 0
 	if ((gDipsw == 3) || (IN32 (FIRM_DATA_UART_CONSOLE_MODE_ADRS) == 1))
@@ -1324,9 +1339,9 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 
 			// LED制御
 			if (data1 == 1)
-				cxpSetLed (LED_STATE, LED_DIAG);
+				setLed (LED_STATE, LED_DIAG);
 			else
-				cxpSetLed (LED_STATE, LED_OFF);
+				setLed (LED_STATE, LED_OFF);
 
 			break;
 
@@ -1771,6 +1786,11 @@ _NEXT:
 	}
 
 _DONE:
+	//------------------------------------------------------------
+	// Set LED
+	//------------------------------------------------------------
+	cxpSetAckCmd ();
+	
 	return (status);
 }
 
@@ -4470,6 +4490,72 @@ int cxpGetLed (int port, int *pMode)
 	*pMode  = data32;
 
 _DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	CXP LED設定(Recv Cmd)
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int cxpSetRecvCmd (void)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
+	
+	data32 = IN32 (FPGA_GPIO_LED_ADRS);
+	data32 &= CXP_LED_RECV_CMD;
+	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+
+	return (status);
+}
+
+
+//**********************************************************************************
+//	CXP LED設定(Ack Cmd)
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int cxpSetAckCmd (void)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
+
+	data32 = IN32 (FPGA_GPIO_LED_ADRS);
+	data32 &= CXP_LED_ACK_CMD;
+	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+
+	return (status);
+}
+
+
+//**********************************************************************************
+//	CXP LED設定(Boot End)
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int cxpSetBootEnd (void)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
+
+	data32 = IN32 (FPGA_GPIO_LED_ADRS);
+	data32 &= CXP_LED_ACK_CMD;
+	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+
 	return (status);
 }
 

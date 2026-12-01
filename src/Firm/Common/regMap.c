@@ -50,10 +50,12 @@ int fpgaRegMap (void)
 	DEBUG_PRINT_FORCE("  SPI                     : 0x%08x\n", CORESPI_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  Timer                   : 0x%08x\n", CORETIMER0_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  GPIO                    : 0x%08x\n", FPGA_GPIO_ADRS);
+	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", FPGA_DPC_ADRS);
 
 	DEBUG_PRINT_FORCE("  Sensor Image            : 0x%08x\n", FPGA_SENSOR_IMAGE_ADRS);
 	DEBUG_PRINT_FORCE("  Sensor Other            : 0x%08x\n", FPGA_SENSOR_OTHER_ADRS);
 	DEBUG_PRINT_FORCE("  Peltier                 : 0x%08x\n", FPGA_PELTIER_ADRS);
+
 
 	DEBUG_PRINT_FORCE("  Acquisition Ctrl        : 0x%08x\n", GENICAM_ACQUISITION_CONTROL_ADRS);
 	DEBUG_PRINT_FORCE("  Digital IO              : 0x%08x\n", GENICAM_DIGITAL_CONTROL_ADRS);
@@ -84,7 +86,6 @@ int fpgaRegMap (void)
 
 	DEBUG_PRINT_FORCE("  Peltier                 : 0x%08x\n", FPGA_PELTIER_ADRS);
 	DEBUG_PRINT_FORCE("  FFC                     : 0x%08x\n", FPGA_FFC_ADRS);
-	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", FPGA_DPC_ADRS);
 	DEBUG_PRINT_FORCE("  Digital Offset Gain     : 0x%08x\n", FPGA_DOG_ADRS);
 
 	DEBUG_PRINT_FORCE("  AOI                     : 0x%08x\n", FPGA_AOI_ADRS);

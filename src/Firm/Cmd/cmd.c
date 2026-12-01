@@ -376,11 +376,6 @@ void cmdCharGet (char *buff)
 				// Link Status制御
 				//------------------------------------------------------------
 				cxpLedLinkState (&linkStatus);
-
-				//------------------------------------------------------------
-				// LED制御
-				//------------------------------------------------------------
-				cxpLedControl (linkStatus);
 				#endif //@@@1
 
 				//------------------------------------------------------------
@@ -422,45 +417,6 @@ void cmdCharGet (char *buff)
 					break;
 			}
 
-			#if 0
-			#if 0
-			//------------------------------------------------------------
-			// Sleep
-			//------------------------------------------------------------
-			if (cxpGetReadFifoStatus (port, &fiftCount) != AVAL_STATUS_SUCCESS)
-				fiftCount = 1;
-			
-			//fiftCount = IN32 (FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS) & FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT;
-
-			if (fiftCount == 0)
-			{
-				wfi ();   // sleep
-			}
-			#else
-			
-			//------------------------------------------------------------
-			// Sleep
-			//------------------------------------------------------------
-			
-			// Disable IRQ
-			disable_global_irq ();
-
-			// Get Fifo Status
-			if (cxpGetReadFifoStatus (port, &fiftCount) != AVAL_STATUS_SUCCESS)
-				fiftCount = 1;
-			
-			if (fiftCount == 0)
-			{
-				// Sleep
-				cpu_wfi();
-			}
-			
-			// Enable Enable
-			enable_global_irq ();
-
-			#endif
-			#endif
-
 			//------------------------------------------------------------
 			// Sleep
 			//------------------------------------------------------------
@@ -475,7 +431,11 @@ void cmdCharGet (char *buff)
 			if (fiftCount == 0)
 			{
 				// Sleep
+				//@@@2
+				#if defined (MODE_INT)
 				cpu_wfi();
+				#endif
+				//@@@2
 			}
 			
 			// Enable Enable

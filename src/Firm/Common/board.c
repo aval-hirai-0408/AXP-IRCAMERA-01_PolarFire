@@ -159,7 +159,7 @@ int getDipsw (unsigned int *pDipsw)
 	// Clear Read End
 	OUT32 (FPGA_GPIO_DIPSW_ADRS, FPGA_GPIO_DIPSW_READEND_BIT);
 
-	// Reqest
+	// Request
 	OUT32 (FPGA_GPIO_DIPSW_ADRS, FPGA_GPIO_DIPSW_REQEST_BIT);
 	
 	// Check Read End

@@ -1113,6 +1113,8 @@ int cmdFuncDebug (void *str)
 			goto _DONE;
 		}
 
+		//aaaaa();
+		
 		//@@@1
 	    //MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT1_IRQn);
 		//main2();

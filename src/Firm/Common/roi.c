@@ -262,6 +262,10 @@ int roiSetEnd (void)
 	unsigned int data32, errStatus;
 	int i;
 
+//@@@1
+	goto _DONE;
+//@@@1
+	
 	// 設定完了通知
 	OUT32 (FPGA_ROI_SET_END_ADRS, FPGA_ROI_SET_END_BIT);
 
@@ -3360,12 +3364,16 @@ int roiGetAreaGridOffset (int *pX, int *pY)
 	if ((status = roiGetAreaFlag (&areaMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+//@@@1
+#if 0
 	// デフォルト領域ならば、オフセット付加
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 	{
 		*pX += IMG_WIDTH_OFFSET;
 		*pY += IMG_HEIGHT_OFFSET;
 	}
+#endif
+//@@@1
 
 _DONE:
 	return (status);
@@ -3740,10 +3748,12 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 		//goto _DONE;
 
 	//width 最大値
-	widthMax = WidthMax();
+	//@@@1widthMax = WidthMax();
+	widthMax = sensorWidth();
 
 	//height 最大値
-	heightMax = HeightMax();
+	//@@@1heightMax = HeightMax();
+	heightMax = sensorHeight();
 
 	// offsetx取得
 	if((status = aoiGetWidthOffset(&offsetX)) != AVAL_STATUS_SUCCESS)

@@ -124,7 +124,11 @@ int uartInitialize (void)
 	}
 
 	// Interrupt Enable
+	//@@@2
+	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT1_IRQn);
+	#endif
+	//@@@2
 
 _DONE:
 	return (status);
@@ -154,7 +158,11 @@ int uartSetIntEnable (int port)
 	}
 
 	// Interrupt Enable
-    MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT1_IRQn);
+	//@@@2
+	#if defined (MODE_INT)
+   MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT1_IRQn);
+	#endif
+	//@@@2
 
 _DONE:
 	return (status);

@@ -24,6 +24,8 @@
 #define FPGA_BASE_ADRS_SENSOR										(0x6B000000)
 #define FPGA_BASE_ADRS_IPU											(0x6C000000)
 #define GENICAM_ADRS												(0x6D000000)
+#define FPGA_CXP_BASE_ADDR											(0x6E001000)
+
 
 //----------------------------------------------------------------------
 // Generic
@@ -103,58 +105,6 @@
 //@@@1
 
 
-//@@@1まだ
-//----------------------------------------------------------------------
-// LED
-//----------------------------------------------------------------------
-#define FPGA_LED_ADRS												(FPGA_BASE_ADRS_COMMON+0x03000)
-
-#define FPGA_LED_CTRL_ADRS											(FPGA_LED_ADRS+0x00)
- #define FPGA_LED_CTRL_LED0_ADRS									(FPGA_LED_ADRS+0x00)
- #define FPGA_LED_CTRL_LED1_ADRS									(FPGA_LED_ADRS+0x04)
- #define FPGA_LED_CTRL_DBG_ADRS										(FPGA_LED_ADRS+0x08)
-	#define LED_NUM0												(0)
-	#define LED_NUM1												(1)
-	#define LED_DEBUG												(2)
-	#define LED_PATTERN0											(0x00)
-	#define LED_PATTERN1											(0x01)
-	#define LED_PATTERN2											(0x02)
-	#define LED_PATTERN3											(0x03)
-	#define LED_PATTERN4											(0x04)
-	#define LED_PATTERN5											(0x05)
-	#define LED_PATTERN6											(0x06)
-	#define LED_PATTERN7											(0x07)
-	#define LED_PATTERN8											(0x08)
-	#define LED_PATTERN9											(0x09)
-	#define LED_PATTERN10											(0x0a)
-	#define LED_PATTERN11											(0x0b)
-	#define LED_PATTERN_MIN											(LED_PATTERN0)
-	#define LED_PATTERN_MAX											(LED_PATTERN11)
-
-	#define LED_DEBUG_MODE_DISABLE									(0)		// LEDファームウェアで制御しない
-	#define LED_DEBUG_MODE_ENABLE									(1)		// LEDファームウェアで制御
-	#define LED_DEBUG_MODE_ERROR									(2)		// LEDファームウェアでエラー系のみ表示
-	#define LED_DEBUG_MODE_MIN										(LED_DEBUG_MODE_DISABLE)
-	#define LED_DEBUG_MODE_MAX										(LED_DEBUG_MODE_ERROR)
-
-	#define LED_POWER												(LED_NUM0)
-	#define LED_STATE												(LED_NUM1)
-	#define LED_STATE2												(LED_NUM1)
-		
-	#define LED_OFF													(LED_PATTERN0)
-	#define LED_BOOTING												(LED_PATTERN1)
-	#define LED_HW_SYSTEM_ERROR										(LED_PATTERN2)
-	#define LED_CONFIG												(LED_PATTERN3)
-	#define LED_DISCONNECTION										(LED_PATTERN4)
-	#define LED_CONNECTED											(LED_PATTERN5)
-	#define LED_WAIT_CMD											(LED_PATTERN6)
-	#define LED_STREAMING											(LED_PATTERN7)
-	#define LED_COMMAND												(LED_PATTERN8)
-	#define LED_STREAMING_ERROR										(LED_PATTERN9)
-	#define LED_DIAG												(LED_PATTERN10)
-	#define LED_SYSTEM_ERROR										(LED_PATTERN11)
-//@@@1まだ
-
 //----------------------------------------------------------------------
 // Sensor Image
 //----------------------------------------------------------------------
@@ -172,6 +122,7 @@
 #define FPGA_SENSOR_SERDES_SETTING_ADRS								(FPGA_SENSOR_IMAGE_ADRS+0x024)
   #define FPGA_SENSOR_SERDES_SETTING_EYE_MONITOR_WIDTH_MASK			(0x07)
 #define FPGA_SENSOR_SERDES_STATUS_COMMON_ADRS						(FPGA_SENSOR_IMAGE_ADRS+0x028)
+  #define FPGA_SENSOR_SERDES_STATUS_CLK_INTERNAL_RESET_STATUS_BIT	(1<<2)
   #define FPGA_SENSOR_SERDES_STATUS_CLK_TRAIN_ERROR_BIT				(1<<1)
   #define FPGA_SENSOR_SERDES_STATUS_CLK_TRAIN_DONE_BIT				(1<<0)
 #define FPGA_SENSOR_SERDES_STATUS_BIT_ALIGN_ADRS					(FPGA_SENSOR_IMAGE_ADRS+0x02C)
@@ -444,7 +395,52 @@
 	#define FPGA_GPIO_DIPSW_REQEST_BIT								(1<<0)
  #define FPGA_GPIO_RS422_PIN_SETTING_ADRS							(FPGA_GPIO_ADRS + 0x24)
  #define FPGA_GPIO_LED_ADRS											(FPGA_GPIO_ADRS + 0x30)
-#define FPGA_PELTIER_CASE_TEMP_ADRS									(FPGA_GPIO_ADRS + 0x40)
+ 	#define LED_NUM0												(0)
+	#define LED_NUM1												(1)
+	#define LED_DEBUG												(2)
+
+	#define LED_POWER												(LED_NUM0)
+	#define LED_STATE												(LED_NUM1)
+
+	#define LED_DEBUG_MODE_DISABLE									(0)		// LEDファームウェアで制御しない
+	#define LED_DEBUG_MODE_ENABLE									(1)		// LEDファームウェアで制御
+	#define LED_DEBUG_MODE_ERROR									(2)		// LEDファームウェアでエラー系のみ表示
+	#define LED_DEBUG_MODE_MIN										(LED_DEBUG_MODE_DISABLE)
+	#define LED_DEBUG_MODE_MAX										(LED_DEBUG_MODE_ERROR)
+
+	#define LED_PATTERN0											(0x00)
+	#define LED_PATTERN1											(0x01)
+	#define LED_PATTERN2											(0x02)
+	#define LED_PATTERN3											(0x03)
+	#define LED_PATTERN4											(0x04)
+	#define LED_PATTERN5											(0x05)
+	#define LED_PATTERN6											(0x06)
+	#define LED_PATTERN7											(0x07)
+	#define LED_PATTERN8											(0x08)
+	#define LED_PATTERN9											(0x09)
+	#define LED_PATTERN10											(0x0a)
+	#define LED_PATTERN11											(0x0b)
+	#define LED_PATTERN_MIN											(LED_PATTERN0)
+	#define LED_PATTERN_MAX											(LED_PATTERN11)
+
+	#define LED_OFF													(LED_PATTERN0)
+	#define LED_BOOTING												(LED_PATTERN1)
+	#define LED_HW_SYSTEM_ERROR										(LED_PATTERN2)
+	#define LED_CONFIG												(LED_PATTERN3)
+	#define LED_DISCONNECTION										(LED_PATTERN4)
+	#define LED_CONNECTED											(LED_PATTERN5)
+	#define LED_WAIT_CMD											(LED_PATTERN6)
+	#define LED_STREAMING											(LED_PATTERN7)
+	#define LED_COMMAND												(LED_PATTERN8)
+	#define LED_STREAMING_ERROR										(LED_PATTERN9)
+	#define LED_DIAG												(LED_PATTERN10)
+	#define LED_SYSTEM_ERROR										(LED_PATTERN11)
+	
+	#define CXP_LED_ACK_CMD											(1<<18)
+	#define CXP_LED_RECV_CMD										(1<<17)
+	#define CXP_LED_BOOT_END										(1<<16)
+
+ #define FPGA_PELTIER_CASE_TEMP_ADRS								(FPGA_GPIO_ADRS + 0x40)
 	#define FPGA_PELTIER_VERSION2_CASE_TEMP_MASK					(0x1fff)
 	#define FPGA_PELTIER_VERSION2_CASE_TEMP_DECIMAL_MASK			(0xf)
 	#define FPGA_PELTIER_VERSION2_CASE_TEMP_REAL_MASK				(0x1ff)

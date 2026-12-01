@@ -85,7 +85,11 @@ int timerInitilize (void)
     TMR_enable_int (&g_core_timer_0);
 
     // Enable Interrupt
+	//@@@2
+	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT0_IRQn);
+	#endif
+	//@@@2
 
     // Start the timer
     //TMR_start (&g_core_timer_0);

@@ -123,35 +123,33 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 #endif //@@@1
 
 
-#if 0//@@@1
-
 	//------------------------------------------------------------------------------------------
 	// DPC
 	//------------------------------------------------------------------------------------------
+#if defined (MODE_DPC)
 	{FPGA_DPC_CTRL_ADRS, 						DPC_DEFAULT_MODE, 			CAMERA_SAVE_MODE_DATA},			// DPCイネーブル(0x180)
 	{FPGA_DPC_DMA_ADRS,		 					DPC_MEMORY_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPCアドレス(0x188)
-	{FPGA_DPC_DMA_SIZE_ADRS, 					0x00, 						CAMERA_SAVE_MODE_NONE},			// DPCサイズ(0x190)
+	//@@@1{FPGA_DPC_DMA_SIZE_ADRS, 					0x00, 						CAMERA_SAVE_MODE_REG_REF},		// DPCサイズ(0x190)
+		{FPGA_DPC_DMA_SIZE_ADRS, 					(2056*512), 						CAMERA_SAVE_MODE_DATA},		// DPCサイズ(0x190)
 	{0x00,										FLASH_DPC_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC Flashアドレス(特殊)(0x198)
 	{0x00, 										DPC_FACTORY_NUMBER,			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC 番号(特殊)(0x1a0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1e0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1e8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f8)
+
+#else // #if defined (MODE_DPC)
 
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1e0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1e8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f8)
-#else//@@@1
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c0)
-	
-	
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
@@ -164,7 +162,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1f8)
 	
-#endif//@@@1
+#endif // #if defined (MODE_DPC)
 
 
 	//------------------------------------------------------------------------------------------

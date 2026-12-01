@@ -18,22 +18,39 @@
 //----------------------------------------------------------------------------------
 
 // Version
-#define FIRM_VERSION				"0.3"
+#define FIRM_VERSION						"0.4"
 
 // DDR
-#define DDR_BASE_ADDRESS			(0x80010000)
-#define DDR_APP_MAX_SIZE			(2*1024*1024)
+#define DDR_BASE_ADDRESS					(0x80010000)
+#define DDR_APP_MAX_SIZE					(2*1024*1024)
 
 // Flash
-#define FLASH_PRGRAM_START_ADRS		(0x00200000)			// Flash Start Address
-#define FLASH_SEGMENT_SIZE			(256)					// Write segment size
+#define FLASH_PRGRAM_START_ADRS				(0x00200000)			// Flash Start Address
+#define FLASH_PRGRAM_START_BACKUP_ADRS		(0x01600000)			// Flash Start Back Up Address
+#define FLASH_SEGMENT_SIZE					(256)					// Write segment size
 
 // Buffer
-#define FLASH_READ_SIZE				(1024)
+#define FLASH_READ_SIZE						(1024)
 
 // Version Save Adrs
-#define FIRM_DATA_ADRS				(0x82004200)            // DDR Base
-#define FIRM_DATA_BOOT_VERSION		(FIRM_DATA_ADRS+0x6c8)  // 8byte
+#define FIRM_DATA_ADRS						(0x82004200)            // DDR Base
+#define FIRM_DATA_BOOT_VERSION				(FIRM_DATA_ADRS+0x6c8)  // 8byte
+
+// FPGA GPIO Base Adrs
+#define FPGA_GPIO_ADRS						(0x63003000)
+
+// FPGA DIPSW
+#define FPGA_GPIO_DIPSW_ADRS				(FPGA_GPIO_ADRS + 0x20)
+	#define FPGA_GPIO_DIPSW_VALUE_MASK		(3)
+	#define FPGA_GPIO_DIPSW_VALUE_SHIFT		(4)
+	#define FPGA_GPIO_DIPSW_READEND_BIT		(1<<1)
+	#define FPGA_GPIO_DIPSW_REQEST_BIT		(1<<0)
+
+#define DIPSW_TIMEOUT						(10000)
+
+
+// FPGA LED
+#define FPGA_GPIO_LED_ADRS					(FPGA_GPIO_ADRS + 0x30)
 
 
 //----------------------------------------------------------------------------------

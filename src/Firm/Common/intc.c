@@ -55,6 +55,11 @@ int intcInitialize (void)
     MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT0_IRQn);
     MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT1_IRQn);
     MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT2_IRQn);
+    MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT3_IRQn);
+    MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT4_IRQn);
+    MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT5_IRQn);
+    MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT6_IRQn);
+    MIV_PLIC_disable_irq (&g_plic, MIV_PLIC_EXT7_IRQn);
 
     // Enable
 	MRV_enable_local_irq (MIP_MEIP);
