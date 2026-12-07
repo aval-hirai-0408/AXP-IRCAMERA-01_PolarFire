@@ -143,9 +143,18 @@ int cmdFfcShow (void *str)
 	int ffcNum;
 	int ffccormode;
 	int calc;
+	int offsetMode, gainMode;
 
-	// Get FFC parameter
-	if ((status = ffcGetParam (&memAdrs, &size, &dmaWait, &mode)) != AVAL_STATUS_SUCCESS)
+	// Get FFC Adrs
+	if ((status = ffcGetMemAdrs (0, FFC_MEMORY_EXT, &memAdrs)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Get FFC Size
+	if ((status = ffcGetMemSize (0, &size)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	
+	// FFC Mode取得
+	if ((status = ffcGetMode (&offsetMode, &gainMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get FFC Number
@@ -181,14 +190,10 @@ int cmdFfcShow (void *str)
 	DEBUG_PRINT_FORCE ("   Size                      ");
 	DEBUG_PRINT_FORCE ("0x%x\n", size);
 
-	// DMA Wait
-	DEBUG_PRINT_FORCE ("   DMA Wait                  ");
-	DEBUG_PRINT_FORCE ("0x%x\n", dmaWait);
-
 	// オフセットモード
 	DEBUG_PRINT_FORCE ("   Offset Mode               ");
 
-	if (mode & FPGA_FFC_CTRL_OFFSET_ENABLE_BIT)
+	if (offsetMode != 0)
 		DEBUG_PRINT_FORCE ("1(Enable)\n");
 	else
 		DEBUG_PRINT_FORCE ("0(Disable)\n");
@@ -196,7 +201,7 @@ int cmdFfcShow (void *str)
 	// ゲインモード
 	DEBUG_PRINT_FORCE ("   Gain Mode                 ");
 
-	if (mode & FPGA_FFC_CTRL_GAIN_ENABLE_BIT)
+	if (gainMode != 0)
 		DEBUG_PRINT_FORCE ("1(Enable)\n");
 	else
 		DEBUG_PRINT_FORCE ("0(Disable)\n");
@@ -315,8 +320,8 @@ int cmdFfcModeHelp (void *str)
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Mode]\n");
-	DEBUG_PRINT_FORCE ("  %d : Disable\n", FFC_DISABLE);
-	DEBUG_PRINT_FORCE ("  %d : Enable\n",  FFC_ENABLE);
+	DEBUG_PRINT_FORCE ("  %d : Disable\n", MODE_DISABLE);
+	DEBUG_PRINT_FORCE ("  %d : Enable\n",  MODE_ENABLE);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -508,7 +513,7 @@ int cmdFfcRegInitIntMem (void *str)
 		}
 
 		// Check offset Parameter
-		if ((offset != FFC_ENABLE) && (offset != FFC_DISABLE))
+		if ((offset != MODE_ENABLE) && (offset != MODE_DISABLE))
 		{
 			status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
 			sprintf (gLogMsgBuff, "FFC Offset mode[%d] Parameter Error.\n", offset);
@@ -517,7 +522,7 @@ int cmdFfcRegInitIntMem (void *str)
 		}
 
 		// Check gain Parameter
-		if ((gain != FFC_ENABLE) && (gain != FFC_DISABLE))
+		if ((gain != MODE_ENABLE) && (gain != MODE_DISABLE))
 		{
 			status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
 			sprintf (gLogMsgBuff, "FFC Gain mode[%d] Parameter Error.\n", gain);
@@ -526,15 +531,15 @@ int cmdFfcRegInitIntMem (void *str)
 		}
 
 		// Set Offset
-		if (offset == FFC_ENABLE)
+		if (offset == MODE_ENABLE)
 			data |= FPGA_FFC_CTRL_OFFSET_ENABLE_BIT;
-		else if (offset == FFC_DISABLE)
+		else if (offset == MODE_DISABLE)
 			data &= ~FPGA_FFC_CTRL_OFFSET_ENABLE_BIT;
 
 		// Set Gain
-		if (gain == FFC_ENABLE)
+		if (gain == MODE_ENABLE)
 			data |= FPGA_FFC_CTRL_GAIN_ENABLE_BIT;
-		else if (gain == FFC_DISABLE)
+		else if (gain == MODE_DISABLE)
 			data &= ~FPGA_FFC_CTRL_GAIN_ENABLE_BIT;
 
 		// FFCレジスタ初期化設定
@@ -583,8 +588,8 @@ int cmdFfcRegInitIntMemHelp (void *str)
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Mode]\n");
-	DEBUG_PRINT_FORCE ("  %d : Disable\n", FFC_DISABLE);
-	DEBUG_PRINT_FORCE ("  %d : Enable\n",  FFC_ENABLE);
+	DEBUG_PRINT_FORCE ("  %d : Disable\n", MODE_DISABLE);
+	DEBUG_PRINT_FORCE ("  %d : Enable\n",  MODE_ENABLE);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -1333,15 +1338,15 @@ int cmdFfcOffsetDataHelp (void *str)
 
 	DEBUG_PRINT_FORCE ("  [Bit=8]\n");
 	DEBUG_PRINT_FORCE ("  Min : 0\n");
-	DEBUG_PRINT_FORCE ("  Max : %d\n\n", OFFSET_MASK/64);
+	DEBUG_PRINT_FORCE ("  Max : %d\n\n", FPGA_FFC_OFFSET_MASK/64);
 
 	DEBUG_PRINT_FORCE ("  [Bit=10]\n");
 	DEBUG_PRINT_FORCE ("  Min : 0\n");
-	DEBUG_PRINT_FORCE ("  Max : %d\n\n", OFFSET_MASK/16);
+	DEBUG_PRINT_FORCE ("  Max : %d\n\n", FPGA_FFC_OFFSET_MASK/16);
 
 	DEBUG_PRINT_FORCE ("  [Bit=12]\n");
 	DEBUG_PRINT_FORCE ("  Min : 0\n");
-	DEBUG_PRINT_FORCE ("  Max : %d\n", OFFSET_MASK/4);
+	DEBUG_PRINT_FORCE ("  Max : %d\n", FPGA_FFC_OFFSET_MASK/4);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -1399,6 +1404,8 @@ int cmdFfcGainData (void *str)
 		// Get Gain Data
 		if ((status = ffcGetGainData (ffcNum, width, height, &data)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
+		
+		DEBUG_PRINT_FORCE ("%d ", data);
 	}
 	else if (argc == 4)
 	{
@@ -1490,7 +1497,7 @@ int cmdFfcGainDataHelp (void *str)
 
 	DEBUG_PRINT_FORCE ("[FFC Gain Data]\n");
 	DEBUG_PRINT_FORCE ("  Min : 0\n");
-	DEBUG_PRINT_FORCE ("  Max : %d\n", GAIN_MASK);
+	DEBUG_PRINT_FORCE ("  Max : %d\n", FPGA_FFC_GAIN_MASK);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -1642,7 +1649,7 @@ int cmdFfcGainXHelp (void *str)
 
 	DEBUG_PRINT_FORCE ("[FFC Gain Data]\n");
 	DEBUG_PRINT_FORCE ("  Min : 0\n");
-	DEBUG_PRINT_FORCE ("  Max : %.5f\n",  (double)((double)GAIN_MASK / (double)BIT_16_MAX));
+	DEBUG_PRINT_FORCE ("  Max : %.5f\n",  (double)((double)FPGA_FFC_GAIN_MASK / (double)BIT_16_MAX));
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -2410,7 +2417,7 @@ int cmdFfcBlackTarget (void *str)
 	int status = AVAL_STATUS_SUCCESS;
 	int argc;
 	unsigned int target;
-	int offset1, offset2;
+	int offset2;
 	int targetSigned;
 	int calc;
 
@@ -2453,19 +2460,11 @@ int cmdFfcBlackTarget (void *str)
 		target *= calc;
 
 		// Digital Offset取得
-		if ((status = digitalGetOffset1 (&offset1)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// Digital Offset取得
 		if ((status = digitalGetOffset (&offset2)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
 		// Black Target設定
 		if ((status = ffcSetBlackTarget (target)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// Digital Offset設定
-		if ((status = digitalSetOffset1 (offset1)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
 		// Digital Offset設定

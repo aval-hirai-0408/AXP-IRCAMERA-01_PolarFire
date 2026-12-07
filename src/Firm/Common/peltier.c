@@ -831,7 +831,6 @@ _DONE:
 #endif
 
 
-#if 0//@@@1
 #if defined (MODE_PELTIER)
 //**********************************************************************************
 //	Peltier Power Initialize
@@ -845,6 +844,7 @@ _DONE:
 int peltierPowerInitialize (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
+#if 0//@@@1
 	unsigned int data32;
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
 	double fpgaTemp, fpgaTempMax;
@@ -907,11 +907,11 @@ int peltierPowerInitialize (void)
 		peltierControlProcs ();
 		#endif
 	}
+#endif //@@@1
 
 	return (status);
 }
 #endif
-#endif //@@@1
 
 
 //**********************************************************************************
@@ -2566,7 +2566,7 @@ int peltierSetPowerLevel (int level)
 		// Get Power Supply
 		if ((status = cameraPowerSupply (&powerSupply)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-
+#if 0//@@@1
 		// 電源供給もとにより、Clip値が異なる
 		if (powerSupply & FPGA_POWER_STATUS_POWER_CONNECTOR)
 		{
@@ -2577,6 +2577,7 @@ int peltierSetPowerLevel (int level)
 			high = PELTIER_POWER_LEVEL_HIGH_CLIP;
 			level = PELTIER_POWER_LEVEL_HIGH;
 		}
+#endif //@@@1
 	}
 	
 	// Set Clip

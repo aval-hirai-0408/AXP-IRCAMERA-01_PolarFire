@@ -38,14 +38,12 @@ int ffcAdjustAllFlag = 0;
 unsigned int gBlacktarget = 0xffffffff;			// 黒レベル目標値保存用
 int gDogOffset1 = -1;							// Digital Offset1保存用
 int gDogOffset2 = -1;							// Digital Offset2保存用
-float gDogGain = 0;								// Digital Gain保存用
 unsigned int gDogGainReg = 0;					// Digital Gain保存用(レジスタ値)
 
 
 //----------------------------------------------------------------------------------
 // FFC情報保存用
 //----------------------------------------------------------------------------------
-unsigned int gRateTimeInfo = 0xffffffff;		// フレームレート保存用
 double gFrameRateBlackInfo;
 unsigned int gExpTimeBlackInfo;
 float gDigitalGainInfo;
@@ -79,7 +77,7 @@ int ffcBlack (FFC_PARAM ffcParam)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int index_img;
 	unsigned int black_target = 0;
-	unsigned int memAdrs;
+	unsigned int memAdrs, ffcSize;
 	unsigned int blackMax;
 	double sensorTempBlackInfo;
 	unsigned int ffcNoORG;
@@ -226,7 +224,13 @@ _DPC_SKIP:
 	ffcSetBlackTarget (0);
 
 	// 黒レベル調整時はゲイン、オフセットデフォルト
-	if ((status = dogSetOffsetGain (0, 0, 0)) != AVAL_STATUS_SUCCESS)
+
+	// Digital Offset2設定
+	if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Digital Gain設定
+	if ((status = digitalSetGain (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	//----------------------------------------------------------------------
@@ -444,7 +448,9 @@ _DPC_SKIP:
 	gBlacktarget = black_target;
 
 	// Black Targetを新しい値に設定した上での再設定
-	if ((status = dogSetOffsetGain (0, 0, gDogGain)) != AVAL_STATUS_SUCCESS)
+
+	// Digital Offset2設定
+	if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Digital Gain設定（レジスタ値）
@@ -484,11 +490,14 @@ _DONE:
 		// メモリアドレス取得
 		ffcGetMemAdrs (ffcParam.ffcNo, ffcParam.memType, &memAdrs);
 
+		// FFC Size取得
+		ffcGetMemSize (ffcParam.ffcNo, &ffcSize);
+
 		// キャッシュFlash
 		cacheFlush ();
 
 		// FFCパラメータ初期化 & Enable
-		ffcRegInit (memAdrs, FFC_DATA_SIZE, (/*FPGA_FFC_CTRL_GAIN_ENABLE_BIT |*/ FPGA_FFC_CTRL_OFFSET_ENABLE_BIT), FPGA_FFC_CTRL_SELECT_FIRST);
+		ffcRegInit (memAdrs, ffcSize, (/*FPGA_FFC_CTRL_GAIN_ENABLE_BIT |*/ FPGA_FFC_CTRL_OFFSET_ENABLE_BIT), FPGA_FFC_CTRL_SELECT_FIRST);
 
 		// FFC番号保存(メモリ)
 		ffcSetLoadNum (ffcParam.ffcNo);
@@ -732,8 +741,8 @@ _DPC_SKIP:
 	blackTarget /= calc;
 #endif
 
-	// オフセットは0に変更
-	if ((status = dogSetOffsetGain (0, 0, gDogGain)) != AVAL_STATUS_SUCCESS)
+	// Digital Offset2設定
+	if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Digital Gain設定（レジスタ値）
@@ -1025,7 +1034,7 @@ _DONE:
 	 if (status == AVAL_STATUS_SUCCESS)
 	 {
 		// FFC有効
-		ffcSetMode (FFC_ENABLE, FFC_ENABLE);
+		ffcSetMode (MODE_ENABLE, MODE_ENABLE);
 	 }
 
 	//--------------------------------------------------
@@ -1303,23 +1312,18 @@ int dogParamSave (void)
 	gDogOffset2 = -1;
 	
 	// Digital Gain保存用
-	gDogGain = 0;
-
-	// Digital Gain保存用
 	gDogGainReg = 0;
 
 	// 黒レベル目標値をレジスタから取得
 	ffcGetBlackTarget (&gBlacktarget);
 
-	// デジタルオフセットゲイン取得
-	if ((status = dogGetOffsetGain (&gDogOffset1, &gDogOffset2, &gDogGain)) != AVAL_STATUS_SUCCESS)
+	// Digital Offset2取得
+	if ((status = digitalGetOffset (&gDogOffset2)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// ゲインレジスタ取得
 	if ((status = digitalGetGainReg (&gDogGainReg)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
-
-	gDogGainReg = IN32 (FPGA_DOG_GAIN_ADRS);
 
 _DONE:
 	return (status);
@@ -1346,8 +1350,8 @@ int dogParamRestore (void)
 	// Digital Offset Gain
 	if (gDogOffset1 != -1)
 	{
-		// デジタルオフセットゲイン設定
-		if ((status = dogSetOffsetGain (gDogOffset1, gDogOffset2, gDogGain)) != AVAL_STATUS_SUCCESS)
+		// Digital Offset2設定
+		if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
 		// デジタルゲイン設定(レジスタ値)

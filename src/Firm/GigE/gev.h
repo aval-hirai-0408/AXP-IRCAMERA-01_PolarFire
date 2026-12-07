@@ -859,6 +859,15 @@ typedef struct
 #define SensorTotalWidth										(0x0000D428)
 #define SensorTotalHeight										(0x0000D42C)
 
+#define CameraWidth												(0x0000D430)
+#define CameraHeight											(0x0000D434)
+#define CameraOffsetX											(0x0000D438)
+#define CameraOffsetY											(0x0000D43C)
+
+#define CameraPixelFormat										(0x0000D440)
+#define CameraReverseX											(0x0000D444)
+#define CameraReverseY											(0x0000D448)
+
 
 //====================================================================================
 //

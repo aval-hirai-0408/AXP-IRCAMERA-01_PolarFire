@@ -169,7 +169,7 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned in
 		mark = 0;
 
 		// 欠陥画素補正数設定
-		OUT32 (FIRM_DATA_DPC_NUM_ADRS, 0);
+		dpcSetDefectionCount(0);
 
 		// 1度この領域に展開後Flashに書き込み
 		memset ((void *)memAdrs, 0xff, DPC_MEMORY_NEW_ALL_SIZE);
@@ -184,7 +184,7 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned in
 			dpcToMemoryAdmin (flashAdrs, memAdrs);
 
 		// 欠陥画素補正数設定
-		OUT32 (FIRM_DATA_DPC_NUM_ADRS, mark);
+		dpcSetDefectionCount, mark);
 #endif //@@1
 	}
 
@@ -271,7 +271,9 @@ int dpcSetMode (int mode)
 	int currentMode;
 
 	// 欠陥画素補正数取得
-	number = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&number)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (number == 0)
 	{
 		if ((status = dpcGetMode (&currentMode)) != AVAL_STATUS_SUCCESS)
@@ -363,11 +365,11 @@ int dpcSetEnableMode (int mode)
 		goto _DONE;
 
 	// DPC Enable / Disable
-	OUT32 (FPGA_ROI_DPC_ADRS, mode);
+	OUT32 (FPGA_DPC_CTRL_ADRS, mode);
 
 	// ROI Set
-	if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
 _DONE:
 	if (startMode != 0)
@@ -399,7 +401,8 @@ int dpcGetEnableMode (int *pMode)
 	}
 
 	// DPC Enable / Disable
-	*pMode = IN32 (FPGA_ROI_DPC_ADRS) & FPGA_ROI_DPC_ENABLE_BIT;
+	//@@@1*pMode = IN32 (FPGA_ROI_DPC_ADRS) & FPGA_ROI_DPC_ENABLE_BIT;
+	*pMode = IN32 (FPGA_DPC_CTRL_ADRS) & FPGA_DPC_CTRL_ENABLE_BIT;
 
 _DONE:
 	return (status);
@@ -770,8 +773,9 @@ int dpcSaveMain (int dpcNum, int userMode)
 	// Mark情報をFlashに書き込み
 	//--------------------------------------------------
 
-	// 欠陥画素補正数設定
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	// 欠陥画素補正数取得
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	if (dpcCount == 0)
 		size = DPC_NO_DATA;
@@ -1688,7 +1692,7 @@ int dpcSetMemory (int dpcNum, DEFECTIONINFO *pData, int index)
 	if (index == 0)
 	{
 		// 欠陥画素補正数設定
-		OUT32 (FIRM_DATA_DPC_NUM_ADRS, 0);
+		dpcSetDefectionCount (0);
 		goto _DONE;
 	}
 
@@ -2563,9 +2567,15 @@ int dpcGetGridMem (int dpcNum, GRID_XY *pGrid, int *pNum)
 		goto _DONE;
 	}
 
+#if defined (MODE_DPC_GRID_UPDATE)
 	// 欠陥座標データ数
 	if ((status = dpcGetDefectionCountVersion2 (&count)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+#else
+	// 欠陥座標データ数
+	if ((status = dpcGetDefectionCount (&count)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+#endif
 
 	// アドレス設定
 	pGrid2 = pGrid;
@@ -2814,7 +2824,9 @@ int dpcGetGridLine (unsigned int memAdrs, unsigned char *dpcPtr, int checkX, int
 	}
 
 	// 欠陥画素補正数
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (dpcCount == 0)
 		goto _DONE;
 
@@ -2909,7 +2921,9 @@ int dpcGetGrid (unsigned int memAdrs, int index, int *pX, int *pY)
 	}
 
 	// 欠陥画素補正数
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (dpcCount == 0)
 	{
 		*pX = -1;
@@ -2955,7 +2969,9 @@ _NEXT:
 	if (find == 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_NO_DATA);
-		sprintf (gLogMsgBuff, "DPC Get Grid Not Found Error.\nCount = %d\nIndex = %d\n", IN32 (FIRM_DATA_DPC_NUM_ADRS), index);
+
+		dpcGetDefectionCount (&dpcCount);
+		sprintf (gLogMsgBuff, "DPC Get Grid Not Found Error.\nCount = %d\nIndex = %d\n", dpcCount, index);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -3092,7 +3108,9 @@ int dpcGridMain (int x, int y, int mode)
 	}
 
 	// 欠陥画素補正数
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (dpcCount == 0)
 		dpcCount = 1;
 
@@ -3108,7 +3126,7 @@ int dpcGridMain (int x, int y, int mode)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// Acquisition Start Flag
@@ -3130,7 +3148,7 @@ int dpcGridMain (int x, int y, int mode)
 
 	// Flip有効?
 #if !defined (MODE_SENSOR_X_REVERSE)
-	if (flipMode == XFLIP_ENABLE)
+	if (flipMode == MODE_ENABLE)
 		x = width - 1 - x;
 #else
 	if (flipMode == XFLIP_DISABLE)
@@ -3144,7 +3162,6 @@ int dpcGridMain (int x, int y, int mode)
 	xBit = (1<<xBitAma);
 
 	// 欠陥座標追加
-	//data8 = IN32 (adrs);
 	data8 = IN8 (adrs);
 	if (mode == DPC_GRID_MODE_ADD)
 	{
@@ -3155,11 +3172,13 @@ int dpcGridMain (int x, int y, int mode)
 			OUT8 (adrs, data8);
 
 			// 現在の欠陥画素補正数を取得
-			dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+			if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
+
 			dpcCount += 1;
 
 			// 欠陥画素補正数設定
-			OUT32 (FIRM_DATA_DPC_NUM_ADRS, dpcCount);
+			dpcSetDefectionCount (dpcCount);
 
 		} // if ((data8 & xBit) == xBit)
 	} // if (mode == DPC_GRID_MODE_ADD)
@@ -3172,13 +3191,15 @@ int dpcGridMain (int x, int y, int mode)
 			OUT8 (adrs, data8);
 
 			// 現在の欠陥画素補正数を取得
-			dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+			if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
+
 			if (dpcCount != 0)
 			{
 				dpcCount -= 1;
 
 				// 欠陥画素補正数設定
-				OUT32 (FIRM_DATA_DPC_NUM_ADRS, dpcCount);
+				dpcSetDefectionCount (dpcCount);
 			}
 		} // if ((data8 & xBit) == 0)
 	} // if (mode == DPC_GRID_MODE_ADD)
@@ -3186,7 +3207,7 @@ int dpcGridMain (int x, int y, int mode)
 	//------------------------------------------------------------
 	// DPC Enable
 	//------------------------------------------------------------
-
+	
 	// 1度DPC Disable
 	if ((status = dpcGetEnableMode (&dpcMode)) != AVAL_STATUS_SUCCESS)
 		dpcMode = MODE_DISABLE;
@@ -3196,14 +3217,23 @@ int dpcGridMain (int x, int y, int mode)
 	usDelay (1000);	// wait 1ms
 
 	// DPCパラメータ初期化 & Enable
-	size = DPC_MEMORY_NEW_SIZE;
+	//@@@1size = DPC_MEMORY_NEW_SIZE;
+	if ((status = dpcGetSize (dpcNo, &size)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
+//@@@1
 	if (dpcMode == MODE_ENABLE)
 		dpcFpgaMode = FPGA_DPC_CTRL_ENABLE_BIT;
 	else
 		dpcFpgaMode = 0;
-
-	dpcRegInit (dpcAdrs, size, dpcFpgaMode);
+//@@@1
+//@@@1
+	DEBUG_PRINT_FORCE("dpcFpgaMode = %d\n", dpcFpgaMode);
+//@@@1
+	
+	//@@@1dpcRegInit (dpcAdrs, size, dpcFpgaMode);
+	if ((status = dpcSetEnableMode (dpcMode)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 
 	//------------------------------------------------------------
@@ -3323,7 +3353,9 @@ int dpcGridLineMain (int x, int mode)
 	}
 
 	// 欠陥画素補正数
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	if (dpcCount == 0)
 		dpcCount = 1;
 
@@ -3336,7 +3368,7 @@ int dpcGridLineMain (int x, int mode)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// Acquisition Start Flag
@@ -3368,7 +3400,7 @@ int dpcGridLineMain (int x, int mode)
 
 	// Flip有効?
 #if !defined (MODE_SENSOR_X_REVERSE)
-	if (flipMode == XFLIP_ENABLE)
+	if (flipMode == MODE_ENABLE)
 		x = width - 1 - x;
 #else
 	if (flipMode == XFLIP_DISABLE)
@@ -3383,7 +3415,8 @@ int dpcGridLineMain (int x, int mode)
 		goto _DONE;
 
 	// 欠陥画素補正数取得
-	dpcCount2 = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount2)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	// ライン座標追加or削除
 	yMax = IMG_HEIGHT;
@@ -3466,7 +3499,8 @@ int dpcGridLineMain (int x, int mode)
 	dpcRegInit (dpcAdrs, size, FPGA_DPC_CTRL_ENABLE_BIT);
 
 	// 欠陥画素補正数設定
-	OUT32 (FIRM_DATA_DPC_NUM_ADRS, dpcCount2);
+	dpcSetDefectionCount (dpcCount2);
+
 
 
 	//------------------------------------------------------------
@@ -3732,7 +3766,8 @@ int dpcGetMapInfoIndex2 (int index, int *pX, int *pY)
 	int x, y;
 	
 	// 欠陥画素補正数設定
-	number = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&number)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	if (number == 0)
 		numberIndex = 0;
@@ -3943,7 +3978,7 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// Clear
@@ -4040,7 +4075,7 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 					hit++;
 				
 #if !defined (MODE_SENSOR_X_REVERSE)
-					if (flipMode == XFLIP_ENABLE)
+					if (flipMode == MODE_ENABLE)
 						x = width - 1 - x;
 #else
 					if (flipMode == XFLIP_DISABLE)
@@ -4048,7 +4083,7 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 #endif
 
 #if !defined (MODE_SENSOR_X_REVERSE)
-					if (flipMode == XFLIP_ENABLE)
+					if (flipMode == MODE_ENABLE)
 #else
 					if (flipMode == XFLIP_DISABLE)
 #endif
@@ -4160,7 +4195,7 @@ int dpcImpossibleGridInfo (int dpcNum, int userMode)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// DPC Grid Buffer Memory Request
@@ -4199,7 +4234,7 @@ int dpcImpossibleGridInfo (int dpcNum, int userMode)
 
 #if !defined (MODE_SENSOR_X_REVERSE)
 		// Flip有効?
-		if (flipMode == XFLIP_ENABLE)
+		if (flipMode == MODE_ENABLE)
 			x = width - 1 -  pGridBuffer[i].x;
 		else
 			x =  pGridBuffer[i].x;
@@ -4213,7 +4248,7 @@ int dpcImpossibleGridInfo (int dpcNum, int userMode)
 
 
 #if !defined (MODE_SENSOR_X_REVERSE)
-		if (flipMode == XFLIP_ENABLE)
+		if (flipMode == MODE_ENABLE)
 #else
 		if (flipMode == XFLIP_DISABLE)
 
@@ -4249,7 +4284,7 @@ int dpcImpossibleGridInfo (int dpcNum, int userMode)
 
 	// 最後のラインをコピー
 #if !defined (MODE_SENSOR_X_REVERSE)
-	if (flipMode == XFLIP_ENABLE)
+	if (flipMode == MODE_ENABLE)
 #else
 	if (flipMode == XFLIP_DISABLE)
 #endif

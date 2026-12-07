@@ -59,7 +59,7 @@
 #define MODE_GENICAM_COUNTER				// Genicam Counter
 #define MODE_GENICAM_TIMER					// Genicam Timer
 #define MODE_ENCODER						// Encoder
-#define MODE_I2C							// I2C Mode
+//#define MODE_I2C							// I2C Mode
 //#define MODE_CAMERA_INTERRUPT				// Camera Interrupt Mode
 //#define MODE_USERSET_SPECTRUM_PARAM		// Userset Spectrum Parameter Mode
 //#define MODE_ACQUISITION_TRG_EXTEND		// Acquisition Trigger Extend
@@ -484,7 +484,7 @@
 #define FFC_WIDTH_DATA_SIZE_FIRST			(IMG_WIDTH*3)
 
 // FFC Data Align
-#define FFC_WIDTH_DATA_ALIGH				(16384)
+#define FFC_WIDTH_DATA_ALIGH				(8192)
 
 // FFC All Size(FFC １次補正)
 #define FFC_ALL_SIZE_FIRST					(FFC_WIDTH_DATA_ALIGH*IMG_HEIGHT)
@@ -843,8 +843,11 @@
 #define DEFAULT_EXPOSURE_TIME2				(10000)
 
 // Bit
-#define DEFAULT_BIT							(12)
-#define DEFAULT_BIT_FPGA					(FPGA_AOI_BITWIDTH_12BIT)
+//@@@1#define DEFAULT_BIT							(12)
+//@@@1#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_12BIT)
+
+#define DEFAULT_BIT							(8)
+#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_8BIT)
 
 // Acquisition Mode
 #define DEFAULT_ACQUISITION_MODE			(2)		// Infinity
@@ -856,12 +859,12 @@
 #define USER_SELECTOR_DEFAULT				(3)
 
 // ROI Width
-#define DEFAULT_ROI_WIDTH0					(0x00000a00)	// Offset=0  / Size=2560
-#define DEFAULT_ROI_WIDTH0_LEFT				(0x00100500)	// Offset=16 / Size=1280
-#define DEFAULT_ROI_WIDTH0_RIGHT			(0x00100500)	// Offset=16 / Size=1280
+//#define DEFAULT_ROI_WIDTH0				(0x00000a00)	// Offset=0  / Size=2560
+#define DEFAULT_ROI_WIDTH0					(0x00000a20)	// Offset=0  / Size=2592	//@@@1
 
 // ROI Height
-#define DEFAULT_ROI_HEIGHT0					(0x80040800)
+//#define DEFAULT_ROI_HEIGHT0					(0x00080800)
+#define DEFAULT_ROI_HEIGHT0					(0x00000808)	//@@@1
 
 // Timing Generator
 #define DEFAULT_TG_TGSE						(SENSOR_TGSE)

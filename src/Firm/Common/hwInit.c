@@ -54,19 +54,15 @@ int hwInitialize (int cpuType)
 	// Frame Rate Time初期化
 	OUTF (FIRM_DATA_MAX_FRAME_RATE_TIME, 0);
 
-#if 0 //@@@1
 	// X Flip Mode
 #if defined (MODE_SENSOR_XFLIP)
 
-	#if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
 	OUT32 (FPGA_XFLIP_CTRL_ADRS, 0);
-	#endif
 
 	dpcSetXFlipFlag (MODE_ENABLE);
 
 	ffcSetXFlipFlag (MODE_ENABLE);
 #endif
-#endif //@@@1
 
 #if defined (MODE_CAMERA_EVENT_VERSION2)
 	memset ((void *)CAMERA_EVENT, 0x00, CAMERA_SIZE);
@@ -183,7 +179,6 @@ int hwInitialize (int cpuType)
 	if ((status = watchDogInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 
-#if 0//@@@1
 	//------------------------------------------------------------
 	// I2C Initialize
 	//------------------------------------------------------------
@@ -191,8 +186,6 @@ int hwInitialize (int cpuType)
 	if ((status = i2cInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-
-#endif //@@@1
 
 	//------------------------------------------------------------
 	// Console Initialize
@@ -207,7 +200,10 @@ int hwInitialize (int cpuType)
 	if ((status = dmaInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif //@@@1
-
+	//@@@1
+	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@A\n");
+	//@@@1
+	
 	//------------------------------------------------------------
 	// Sensor Initialize
 	//------------------------------------------------------------
@@ -252,26 +248,6 @@ int hwInitialize (int cpuType)
 	if ((status = cameraInformationInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 	
-//@@@1
-#if 0
-	{
-	int h, w;
-		// DPC初期化
-		for (h=0; h<IMG_HEIGHT; h++)
-		{
-			for (w=0; w<DPC_WIDTH_DATA_ALIGH; w+=4)
-			{
-				OUT32 ((DPC_MEMORY_ADRS + w + (h * DPC_WIDTH_DATA_ALIGH)), 0xffffffff);
-			}
-		}
-	}
-	
-	OUT32 (FPGA_DPC_DMA_ADRS, DPC_MEMORY_ADRS);
-	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, (512*2056));
-#endif	
-//@@@1
-	
-#if 0 //@@@1
 	//------------------------------------------------------------
 	// DIPSW Bit0 ONならばFPGA系の初期化は実施しない
 	//------------------------------------------------------------
@@ -283,8 +259,8 @@ int hwInitialize (int cpuType)
 		if (gDipsw == 0x03)
 			gDipsw = 0;
 	}
-#endif //@@@1
-	gDipsw = 0;
+
+
 	if ((gDipsw & 0x01) == 0)
 	{
 		//------------------------------------------------------------
@@ -292,9 +268,12 @@ int hwInitialize (int cpuType)
 		//------------------------------------------------------------
 		hwInitialize2 (HW_INIT_MODE_POWER_ON);
 	}
-#if 0 //@@@1
 	else
 	{
+		//@@@1
+		DEBUG_PRINT_FORCE("@@@@@Dipsw OFF\n");
+		//@@@1
+		
 		//------------------------------------------------------------
 		// HW Initialize Normal
 		//------------------------------------------------------------
@@ -336,7 +315,6 @@ int hwInitialize (int cpuType)
 	if ((status = voltIfInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-#endif //@@@1
 
 	//------------------------------------------------------------
 	// CXP初期化
@@ -388,10 +366,10 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 
 	// High Speed Mode Initialize
-	//if ((status = sensorFrameRateHighSpeedModeInitialize ()) != AVAL_STATUS_SUCCESS)
 	if ((status = sensorFrameRateHighSpeedModeInitializeDefault ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
+
 
 #if defined(MODE_TEMP)
 	//------------------------------------------------------------
@@ -401,8 +379,7 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
-	
-#if 0	//@@@1
+
 #if defined (MODE_PELTIER_CTRL)
 	//------------------------------------------------------------
 	// Peltier Control Initialize
@@ -411,11 +388,12 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
+
 	//------------------------------------------------------------
 	// Timing Generator Version2初期化
 	//------------------------------------------------------------
-	//@@@1if ((status = timingGeneratorVersion2Initalize ()) != AVAL_STATUS_SUCCESS)
-		//@@@1firmErrorAttention (status);
+	if ((status = timingGeneratorVersion2Initalize ()) != AVAL_STATUS_SUCCESS)
+		firmErrorAttention (status);
 
 
 	if (mode == HW_INIT_MODE_POWER_ON)
@@ -426,7 +404,7 @@ int hwInitialize2 (int mode)
 		if ((status = specialInitialize ()) != AVAL_STATUS_SUCCESS)
 			firmErrorAttention (status);
 	}
-#endif //@@@1
+
 
 	//------------------------------------------------------------
 	// Acquisition Control Initialize
@@ -434,12 +412,13 @@ int hwInitialize2 (int mode)
 	if ((status = acquisitionInit ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 	
-#if 0	//@@@1
+
 	//------------------------------------------------------------
 	// AOI Initialize
 	//------------------------------------------------------------
 	if ((status = aoiInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
+
 
 	//------------------------------------------------------------
 	// FFC初期化
@@ -448,7 +427,7 @@ int hwInitialize2 (int mode)
 	if ((status = ipuFfcInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-#endif //@@@1
+
 
 	//------------------------------------------------------------
 	// DPC初期化
@@ -466,6 +445,7 @@ int hwInitialize2 (int mode)
 	if ((status = lutInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
+#endif //@@@1
 
 	//------------------------------------------------------------
 	// Digital Offset Gain Initialize
@@ -528,7 +508,7 @@ int hwInitialize2 (int mode)
 	//------------------------------------------------------------
 	if ((status = sensorInitialize2 ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-#endif //@@@1
+
 	
 	//------------------------------------------------------------
 	// Acquisition Control Initialize
@@ -536,12 +516,13 @@ int hwInitialize2 (int mode)
 	if ((status = acquisitionInit2 ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 
-#if 0	//@@@1
+
 	//------------------------------------------------------------
 	// ROI Initialize
 	//------------------------------------------------------------
 	if ((status = roiInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
+
 
 	//------------------------------------------------------------
 	// Digital Band Gain filter Initialize
@@ -550,6 +531,7 @@ int hwInitialize2 (int mode)
 	if ((status = bandGainFilterInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
+
 
 	//------------------------------------------------------------
 	// FrameRate High Speed Mode Initialize
@@ -603,7 +585,7 @@ int hwInitialize2 (int mode)
 		peltierPowerInitialize ();
 	}
 #endif
-#endif //@@@1
+
 	return (AVAL_STATUS_SUCCESS);
 }
 

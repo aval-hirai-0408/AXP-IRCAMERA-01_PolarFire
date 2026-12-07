@@ -19,7 +19,6 @@
 #endif
 
 
-#if defined (MODE_ROI_VERSION2)
 //**********************************************************************************
 // ROI Camera Width設定(FPGAレジスタ)
 //----------------------------------------------------------------------------------
@@ -117,8 +116,10 @@ int fpgaRoiGetCameraHeight (int selector, int *pOffset, int *pSize, int *pValid)
 int fpgaRoiGetSensorHeight (int selector, int *pOffset, int *pSize, int *pValid)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	int offsetCamera, sizeCamera, validCamera;
 	unsigned int data32;
-
+	int offsetflag = 0;
+	
 	// Check selector Parameters
 	if ((selector < ROI_SELECTOR_MIN) || (selector > ROI_SELECTOR_MAX))
 	{
@@ -152,21 +153,44 @@ int fpgaRoiGetSensorHeight (int selector, int *pOffset, int *pSize, int *pValid)
 		goto _DONE;
 	}
 
-	// Height取得
-	data32 = IN32 ((FPGA_ROI_SENSOR_Y_ADRS + selector * FPGA_ROI_ADRS_INTERVAL));
+	// Get Camera Size
+	if ((status = fpgaRoiGetCameraHeight (selector, &offsetCamera, &sizeCamera, &validCamera)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
+	//@@@1
+	DEBUG_PRINT_FORCE("Sensor Size Calc : offset = 0x%x, size = 0x%x, ", offsetCamera, sizeCamera);
+	//@@@1
+
+	// Check Offset Align
+	if ((offsetCamera & SENSOR_REG_V_OFFSET_ALIGN_MASK) != 0)
+	{
+		offsetCamera &= ~SENSOR_REG_V_OFFSET_ALIGN_MASK;
+		offsetflag = 1;
+	}
+	
+	// Check Size Align
+	if ((sizeCamera & SENSOR_REG_V_SIZE_ALIGN_MASK) != 0)
+	{
+		sizeCamera &= ~SENSOR_REG_V_SIZE_ALIGN;
+		sizeCamera += SENSOR_REG_V_SIZE_ALIGN;
+
+		if (offsetflag == 1)
+			sizeCamera += SENSOR_REG_V_SIZE_ALIGN;
+	}
+	
 	// オフセット取得
-	*pOffset = FPGA_ROI_CAMERA_START_GET (data32);
+	*pOffset = offsetCamera;
 
 	// サイズ取得
-	*pSize = FPGA_ROI_CAMERA_SIZE_GET (data32);
+	*pSize = sizeCamera;
 
 	// Valid取得
-	if (data32 & FPGA_ROI_CAMERA_VALID_BIT)
-		*pValid = 1;
-	else
-		*pValid = 0;
+	*pValid = validCamera;
 
+	//@@@1
+	DEBUG_PRINT_FORCE("calc offset = 0x%x, calc size = 0x%x\n", offsetCamera, sizeCamera);
+	//@@@1
+	
 _DONE:
 	return (status);
 }
@@ -269,7 +293,6 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
-	unsigned int rData32, offset32, size32;
 
 	// Widthセレクタは0固定
 	selector = 0;
@@ -281,7 +304,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((selector < ROI_SELECTOR_MIN) || (selector > ROI_SELECTOR_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -290,7 +313,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((offset < ROI_WIDTH_OFFSET_MIN) || (offset > ROI_WIDTH_OFFSET_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Offset(%d) Parameter Error.(Min:%d / Max:%d)\n", offset, ROI_WIDTH_OFFSET_MIN, ROI_WIDTH_OFFSET_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Offset(%d) Parameter Error.(Min:%d / Max:%d)\n", offset, ROI_WIDTH_OFFSET_MIN, ROI_WIDTH_OFFSET_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -299,7 +322,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((size < ROI_WIDTH_SIZE_MIN) || (size > ROI_WIDTH_SIZE_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Size(%d) Parameter Error.(Min:%d / Max:%d)\n", size, ROI_WIDTH_SIZE_MIN, ROI_WIDTH_SIZE_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Size(%d) Parameter Error.(Min:%d / Max:%d)\n", size, ROI_WIDTH_SIZE_MIN, ROI_WIDTH_SIZE_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -308,7 +331,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((offset + size) > ROI_WIDTH_SIZE_MAX)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Offset(%d) + Size(%d) = %d Parameter Error.(Min:%d / Max:%d)\n", offset, size , offset + size, ROI_WIDTH_SIZE_MIN, ROI_WIDTH_SIZE_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Offset(%d) + Size(%d) = %d Parameter Error.(Min:%d / Max:%d)\n", offset, size , offset + size, ROI_WIDTH_SIZE_MIN, ROI_WIDTH_SIZE_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -317,7 +340,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((offset % ROI_FPGA_WIDTH_OFFSET_ALIGH) != 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA  Set Width Offset Align(%d) Parameter Error. Align = %d.\n", offset, ROI_FPGA_WIDTH_OFFSET_ALIGH);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Offset Align(%d) Parameter Error. Align = %d.\n", offset, ROI_FPGA_WIDTH_OFFSET_ALIGH);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -326,7 +349,7 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((size % ROI_FPGA_WIDTH_SIZE_ALIGH) != 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Size Align(%d) Parameter Error. Align = %d.\n", size, ROI_FPGA_WIDTH_SIZE_ALIGH);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Size Align(%d) Parameter Error. Align = %d.\n", size, ROI_FPGA_WIDTH_SIZE_ALIGH);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -335,37 +358,16 @@ int fpgaRoiSetCameraWidthMain (unsigned int adrs, int selector, int offset, int 
 	if ((valid != 0) && (valid != 1))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Width Valid(%d) Parameter Error.\n", valid);
+		sprintf (gLogMsgBuff, "ROI Camera Set Width Valid(%d) Parameter Error.\n", valid);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
-	// Width取得
-	rData32 = IN32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL));
-
-	// Width Startクリア
-	data32 = FPGA_ROI_CAMERA_START_CLEAR(rData32);
-
-	// Width Sizeクリア
-	data32 = FPGA_ROI_CAMERA_SIZE_CLEAR(data32);
-
-	// Width Offset取得
-	offset32 = FPGA_ROI_CAMERA_START_SET(offset);
-
-	// Width Size取得
-	size32 = FPGA_ROI_CAMERA_SIZE_SET(size);
-
-	// Width Offset設定
-	data32 |= offset32;
-
-	// Width Size設定
-	data32 |= size32;
-
-	// Valid
-	if (valid == 0)
-		data32 &= ~FPGA_ROI_CAMERA_VALID_BIT;
-	else
-		data32 |= FPGA_ROI_CAMERA_VALID_BIT;
+	// Set Size
+	data32 = size & FPGA_ROI_CAMERA_X_SIZE_MASK;
+	
+	// Set Offset
+	data32 |= (offset & FPGA_ROI_CAMERA_X_OFFSET_MASK) << FPGA_ROI_CAMERA_X_OFFSET_SHIFT;
 
 	// レジスタ設定
 	OUT32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL), data32);
@@ -400,7 +402,7 @@ int fpgaRoiGetCameraWidthMain (unsigned int adrs, int selector, int *pOffset, in
 	if ((selector < ROI_SELECTOR_MIN) || (selector > ROI_SELECTOR_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Get Width Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Get Width Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -409,7 +411,7 @@ int fpgaRoiGetCameraWidthMain (unsigned int adrs, int selector, int *pOffset, in
 	if (pOffset == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera FPGA Get Width pOffset NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera Get Width pOffset NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -417,7 +419,7 @@ int fpgaRoiGetCameraWidthMain (unsigned int adrs, int selector, int *pOffset, in
 	if (pSize == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Get Width pSize NULL Parameter Error.\n");
+		sprintf (gLogMsgBuff, "ROI Camera Get Width pSize NULL Parameter Error.\n");
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -426,7 +428,7 @@ int fpgaRoiGetCameraWidthMain (unsigned int adrs, int selector, int *pOffset, in
 	if (pValid == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Get Width pValid NULL Parameter Error.\n");
+		sprintf (gLogMsgBuff, "ROI Camera Get Width pValid NULL Parameter Error.\n");
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -434,20 +436,17 @@ int fpgaRoiGetCameraWidthMain (unsigned int adrs, int selector, int *pOffset, in
 	// Width取得
 	data32 = IN32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL));
 
-	// オフセット取得
-	*pOffset = FPGA_ROI_CAMERA_START_GET (data32);
+	// Get Size
+	*pSize = data32 & FPGA_ROI_CAMERA_X_SIZE_MASK;
+	
+	// Get Offset
+	*pOffset = (data32 >> FPGA_ROI_CAMERA_X_OFFSET_SHIFT) & FPGA_ROI_CAMERA_X_OFFSET_MASK;
 
 	// センサ実サイズを考慮
 	//*pOffset -= IMG_WIDTH_OFFSET;
 
-	// サイズ取得
-	*pSize = FPGA_ROI_CAMERA_SIZE_GET (data32);
-
 	// Valid取得
-	if (data32 & FPGA_ROI_CAMERA_VALID_BIT)
-		*pValid = 1;
-	else
-		*pValid = 0;
+	*pValid = 1;
 
 _DONE:
 	return (status);
@@ -479,7 +478,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((selector < ROI_SELECTOR_MIN) || (selector > ROI_SELECTOR_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -488,7 +487,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((offset < ROI_HEIGHT_OFFSET_MIN) || (offset > ROI_HEIGHT_OFFSET_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Offset(%d) Parameter Error.(Min:%d / Max:%d)\n", offset, ROI_HEIGHT_OFFSET_MIN, ROI_HEIGHT_OFFSET_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Offset(%d) Parameter Error.(Min:%d / Max:%d)\n", offset, ROI_HEIGHT_OFFSET_MIN, ROI_HEIGHT_OFFSET_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -497,7 +496,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((size < ROI_HEIGHT_SIZE_MIN) || (size > ROI_HEIGHT_SIZE_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Size(%d) Parameter Error.(Min:%d / Max:%d)\n", size, ROI_HEIGHT_SIZE_MIN, ROI_HEIGHT_SIZE_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Size(%d) Parameter Error.(Min:%d / Max:%d)\n", size, ROI_HEIGHT_SIZE_MIN, ROI_HEIGHT_SIZE_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -506,7 +505,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((offset + size) > ROI_HEIGHT_SIZE_MAX)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Offset(%d) + Size(%d) = %d Parameter Error.(Min:%d / Max:%d)\n", offset, size , offset + size, ROI_HEIGHT_SIZE_MIN, ROI_HEIGHT_SIZE_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Offset(%d) + Size(%d) = %d Parameter Error.(Min:%d / Max:%d)\n", offset, size , offset + size, ROI_HEIGHT_SIZE_MIN, ROI_HEIGHT_SIZE_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -515,7 +514,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((offset % ROI_FPGA_HEIGHT_OFFSET_ALIGH) != 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Offset Align(%d) Parameter Error. Align = %d.\n", offset, ROI_FPGA_HEIGHT_OFFSET_ALIGH);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Offset Align(%d) Parameter Error. Align = %d.\n", offset, ROI_FPGA_HEIGHT_OFFSET_ALIGH);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -524,7 +523,7 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((size % ROI_FPGA_HEIGHT_SIZE_ALIGH) != 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Size Align(%d) Parameter Error. Align = %d.\n", size, ROI_FPGA_HEIGHT_SIZE_ALIGH);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Size Align(%d) Parameter Error. Align = %d.\n", size, ROI_FPGA_HEIGHT_SIZE_ALIGH);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -533,40 +532,16 @@ int fpgaRoiSetCameraHeightMain (unsigned int adrs, int selector, int offset, int
 	if ((valid != 0) && (valid != 1))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Set Height Valid(%d) Parameter Error.\n", valid);
+		sprintf (gLogMsgBuff, "ROI Camera Set Height Valid(%d) Parameter Error.\n", valid);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
-	// Height取得
-	rData32 = IN32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL));
-
-	// Height Startクリア
-	data32 = FPGA_ROI_CAMERA_START_CLEAR(rData32);
-
-	// Height Sizeクリア
-	data32 = FPGA_ROI_CAMERA_SIZE_CLEAR(data32);
-
-	// センサ実サイズを考慮
-	//size += IMG_HEIGHT_OFFSET_SIZE;
-
-	// Height Offset取得
-	offset32 = FPGA_ROI_CAMERA_START_SET(offset);
-
-	// Height Size取得
-	size32 = FPGA_ROI_CAMERA_SIZE_SET(size);
-
-	// Height Offset設定
-	data32 |= offset32;
-
-	// Height Size設定
-	data32 |= size32;
-
-	// Valid
-	if (valid == 0)
-		data32 &= ~FPGA_ROI_CAMERA_VALID_BIT;
-	else
-		data32 |= FPGA_ROI_CAMERA_VALID_BIT;
+	// Set Size
+	data32 = size & FPGA_ROI_CAMERA_Y_SIZE_MASK;
+	
+	// Set Offset
+	data32 |= (offset & FPGA_ROI_CAMERA_Y_OFFSET_MASK) << FPGA_ROI_CAMERA_Y_OFFSET_SHIFT;
 
 	// レジスタ設定
 	OUT32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL), data32);
@@ -598,7 +573,7 @@ int fpgaRoiGetCameraHeightMain (unsigned int adrs, int selector, int *pOffset, i
 	if ((selector < ROI_SELECTOR_MIN) || (selector > ROI_SELECTOR_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Camera FPGA Get Height Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
+		sprintf (gLogMsgBuff, "ROI Camera Get Height Selector(%d) Parameter Error.(Min:%d / Max:%d)\n", selector, ROI_SELECTOR_MIN, ROI_SELECTOR_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -607,7 +582,7 @@ int fpgaRoiGetCameraHeightMain (unsigned int adrs, int selector, int *pOffset, i
 	if (pOffset == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera FPGA Get Height pOffset NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera Get Height pOffset NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -615,7 +590,7 @@ int fpgaRoiGetCameraHeightMain (unsigned int adrs, int selector, int *pOffset, i
 	if (pSize == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera FPGA Get Height pSize NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera Get Height pSize NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -623,27 +598,27 @@ int fpgaRoiGetCameraHeightMain (unsigned int adrs, int selector, int *pOffset, i
 	if (pValid == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera FPGA Get Height pValid NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Camera Get Height pValid NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
 	// Height取得
 	data32 = IN32 ((adrs + selector * FPGA_ROI_ADRS_INTERVAL));
 
-	// オフセット取得
-	*pOffset = FPGA_ROI_CAMERA_START_GET (data32);
+	// Get Size
+	*pSize = data32 & FPGA_ROI_CAMERA_Y_SIZE_MASK;
+	
+	// Get Offset
+	*pOffset = (data32 >> FPGA_ROI_CAMERA_Y_OFFSET_SHIFT) & FPGA_ROI_CAMERA_Y_OFFSET_MASK;
 
 	// センサ実サイズを考慮
 	//*pOffset -= IMG_HEIGHT_OFFSET;
 
-	// サイズ取得
-	*pSize = FPGA_ROI_CAMERA_SIZE_GET (data32);
-
 	// Valid取得
-	if ((data32 & FPGA_ROI_CAMERA_VALID_BIT) == 0)
-		*pValid = 0;
-	else
+	if (selector == 0)	// 現状ではSelectorは0のみ対応
 		*pValid = 1;
+	else
+		*pValid = 0;
 
 _DONE:
 	return (status);
@@ -672,7 +647,7 @@ int fpgaRoiGetCameraHeightTotalSize (int *pSize)
 	if (pSize == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Get Camera Height Total Size pSize NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Get Camera Height Total Size NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -843,7 +818,5 @@ int fpgaRoiGetOffsetY (int *pOffsetY)
 _DONE:
 	return (status);
 }
-
-#endif // #if defined (MODE_ROI_VERSION2)
 
 // eof

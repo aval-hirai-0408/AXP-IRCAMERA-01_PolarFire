@@ -414,7 +414,7 @@ int lutSetFormat (int select, int format)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get LUT table Address
@@ -618,7 +618,7 @@ int lutSetBinThreshold (int select, int threshold)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get LUT table Address
@@ -835,7 +835,7 @@ int lutSetDataGamma (int select, float gamma)
 		goto _DONE;
 		
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get LUT table Address
@@ -937,7 +937,7 @@ int lutSetTable (int select, unsigned char *pBuff, int count, int bit)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get LUT Address
@@ -1050,7 +1050,7 @@ int lutGetTable (int select, unsigned char *pBuff, int count, int bit)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Get LUT Address
@@ -1150,7 +1150,7 @@ int lutSetTableData (int select, unsigned int offset, unsigned int data)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// データ設定
@@ -1234,7 +1234,7 @@ int lutGetTableData (int select, unsigned int offset, unsigned int *pData)
 		goto _DONE;
 
 	// シフト数取得
-	if ((status = aoiGetShift (bit, &shift)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// データ設定

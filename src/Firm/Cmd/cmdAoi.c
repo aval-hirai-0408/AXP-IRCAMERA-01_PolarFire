@@ -721,9 +721,7 @@ int cmdAoiHeight (void *str)
 	int status = AVAL_STATUS_SUCCESS;
 	int argc;
 	int size;
-#if defined (MODE_ROI_VERSION2)
 	int multiMode;
-#endif
 
 	// Get Argument
 	argc = cmdCheckArg ((char *)str);
@@ -738,15 +736,12 @@ int cmdAoiHeight (void *str)
 		}
 	}
 
-#if defined (MODE_ROI_VERSION2)
-		// ROIモード取得
-		if ((status = roiCheckMultiMode (&multiMode)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-#endif
+	// ROIモード取得
+	if ((status = roiCheckMultiMode (&multiMode)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	if (argc == 1)
 	{
-#if defined (MODE_ROI_VERSION2)
 		if (multiMode == MODE_ENABLE)
 		{
 			// Total Height Size取得
@@ -764,14 +759,6 @@ int cmdAoiHeight (void *str)
 				goto _DONE;
 		}
 
-#else
-
-		// Height取得
-		if ((status = aoiGetHeight (&size)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-#endif
-
 		DEBUG_PRINT_FORCE ("%d ", size);
 	}
 	else if (argc == 2)
@@ -784,7 +771,6 @@ int cmdAoiHeight (void *str)
 			goto _DONE;
 		}
 
-#if defined (MODE_ROI_VERSION2)
 		if (multiMode == MODE_ENABLE)
 		{
 			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
@@ -795,7 +781,6 @@ int cmdAoiHeight (void *str)
 		// Selector設定
 		if ((status = roiSetSelector (ROI_SELECTOR_MIN)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-#endif
 
 		// Height設定
 		if ((status = aoiSetHeight (size)) != AVAL_STATUS_SUCCESS)
@@ -1318,13 +1303,13 @@ int cmdAoiTpIncHelp (void *str)
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Horizon Increment Data]\n");
-	DEBUG_PRINT_FORCE ("  Min : %d\n", AOI_TP_HORIZON_INC_VERSION2_MIN);
-	DEBUG_PRINT_FORCE ("  Max : %d\n", AOI_TP_HORIZON_INC_VERSION2_MAX);
+	DEBUG_PRINT_FORCE ("  Min : %d\n", AOI_TP_HORIZON_INC_MIN);
+	DEBUG_PRINT_FORCE ("  Max : %d\n", AOI_TP_HORIZON_INC_MAX);
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Vertical Increment Data]\n");
-	DEBUG_PRINT_FORCE ("  Min : %d\n", AOI_TP_VIRTICAL_INC_VERSION2_MIN);
-	DEBUG_PRINT_FORCE ("  Max : %d\n", AOI_TP_VIRTICAL_INC_VERSION2_MAX);
+	DEBUG_PRINT_FORCE ("  Min : %d\n", AOI_TP_VIRTICAL_INC_MIN);
+	DEBUG_PRINT_FORCE ("  Max : %d\n", AOI_TP_VIRTICAL_INC_MAX);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);
@@ -1425,315 +1410,6 @@ int cmdAoiTpPositionHelp (void *str)
 
 	return (AVAL_STATUS_SUCCESS);
 }
-
-
-#if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
-//**********************************************************************************
-//	センサテストパターン
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpMode (void *str)
-{
-	int status;
-	int argc;
-	int mode;
-
-	// Get Argument
-	argc = cmdCheckArg ((char *)str);
-
-	// Help?
-	if (argc == 2)
-	{
-		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
-		{
-			cmdSensorTpModeHelp (NULL);
-			goto _DONE;
-		}
-	}
-
-	if (argc == 1)
-	{
-		// Test Pattern取得
-		if ((status = sensorTpGetMode (&mode)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-		
-		DEBUG_PRINT_FORCE ("%d ", mode);
-	}
-	else if (argc == 2)
-	{
-		if (sscanf (gCmdArg[1], "%d", &mode) != 1)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
-			goto _DONE;
-		}
-
-		// Test Pattern設定
-		if ((status = sensorTpSetMode (mode)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	else
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_ARGUMENT);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
-		goto _DONE;
-	}
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-//	センサテストパターンHelp
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpModeHelp (void *str)
-{
-	DEBUG_PRINT_FORCE ("\n");
-	DEBUG_PRINT_FORCE ("[Get]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern is acquired.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpmodesensor \n");
-	DEBUG_PRINT_FORCE ("  Input  Param      : none\n");
-	DEBUG_PRINT_FORCE ("  Output  Param     : Test Pattern\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("[Set]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern is set.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpmodesensor  [param]\n");
-	DEBUG_PRINT_FORCE ("  Input  Param      : Test Pattern\n");
-	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("[Mode]\n");
-	DEBUG_PRINT_FORCE ("  Min = %d\n", SENSOR_REG_PG_MODE_MIN);
-	DEBUG_PRINT_FORCE ("  Max = %d\n", SENSOR_REG_PG_MODE_MAX);
-
-	DEBUG_PRINT_FORCE ("\n");
-
-	return (AVAL_STATUS_SUCCESS);
-}
-
-
-//**********************************************************************************
-//	センサテストインクリメント
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpInc (void *str)
-{
-	int status;
-	int argc;
-	int data;
-	unsigned char hInc, vInc;
-
-	// Get Argument
-	argc = cmdCheckArg ((char *)str);
-
-	// Help?
-	if (argc == 2)
-	{
-		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
-		{
-			cmdSensorTpIncHelp (NULL);
-			goto _DONE;
-		}
-	}
-
-	if (argc == 1)
-	{
-		// Test Patternインクリメント取得
-		if ((status = sensorTpGetInc (&hInc, &vInc)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-		
-		DEBUG_PRINT_FORCE ("%d %d ", hInc, vInc);
-	}
-	else if (argc == 3)
-	{
-		if (sscanf (gCmdArg[1], "%d", &data) != 1)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
-			goto _DONE;
-		}
-
-		hInc = (unsigned char)data;
-
-
-		if (sscanf (gCmdArg[2], "%d", &data) != 1)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
-			goto _DONE;
-		}
-
-		vInc = (unsigned char)data;
-
-		// Test Patternインクリメント設定
-		if ((status = sensorTpSetInc (hInc, vInc)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	else
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_ARGUMENT);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
-		goto _DONE;
-	}
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-//	センサテストインクリメントHelp
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpIncHelp (void *str)
-{
-	DEBUG_PRINT_FORCE ("\n");
-	DEBUG_PRINT_FORCE ("[Get]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern increment is acquired.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpincsensor \n");
-	DEBUG_PRINT_FORCE ("  Input  Param      : none\n");
-	DEBUG_PRINT_FORCE ("  Output Param0     : Test Pattern Increment Width\n");
-	DEBUG_PRINT_FORCE ("  Output Param1     : Test Pattern Increment Height\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("[Set]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern increment is set.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpincesensor  [param0] [param1]\n");
-	DEBUG_PRINT_FORCE ("  Input  Param0     : Test Pattern Increment Width\n");
-	DEBUG_PRINT_FORCE ("  Input  Param1     : Test Pattern Increment Height\n");
-	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("\n");
-
-	return (AVAL_STATUS_SUCCESS);
-}
-
-
-//**********************************************************************************
-//	センサテストデータ
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpData (void *str)
-{
-	int status;
-	int argc;
-	unsigned int data1, data2;
-
-	// Get Argument
-	argc = cmdCheckArg ((char *)str);
-
-	// Help?
-	if (argc == 2)
-	{
-		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
-		{
-			cmdSensorTpDataHelp (NULL);
-			goto _DONE;
-		}
-	}
-
-	if (argc == 1)
-	{
-		// Test Pattern Data取得
-		if ((status = sensorTpGetData (&data1, &data2)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-		
-		DEBUG_PRINT_FORCE ("%d %d ", data1, data2);
-	}
-	else if (argc == 3)
-	{
-		if (sscanf (gCmdArg[1], "%d", &data1) != 1)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
-			goto _DONE;
-		}
-
-		if (sscanf (gCmdArg[2], "%d", &data2) != 1)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
-			goto _DONE;
-		}
-
-		// Test Pattern Data設定
-		if ((status = sensorTpSetData (data1, data2)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	else
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_ARGUMENT);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
-		goto _DONE;
-	}
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-//	センサテストインクリメントHelp
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		str						：文字列を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int cmdSensorTpDataHelp (void *str)
-{
-	DEBUG_PRINT_FORCE ("\n");
-	DEBUG_PRINT_FORCE ("[Get]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern data is acquired.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpdatasensor \n");
-	DEBUG_PRINT_FORCE ("  Input  Param      : none\n");
-	DEBUG_PRINT_FORCE ("  Output Param0     : Test Pattern Data1\n");
-	DEBUG_PRINT_FORCE ("  Output Param1     : Test Pattern Data2\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("[Set]\n");
-	DEBUG_PRINT_FORCE ("  Function          : The Sensor Test Pattern data is set.\n");
-	DEBUG_PRINT_FORCE ("  Command           : tpdatasensor  [param0] [param1]\n");
-	DEBUG_PRINT_FORCE ("  Input  Param0     : Test Pattern Data1\n");
-	DEBUG_PRINT_FORCE ("  Input  Param1     : Test Pattern Data2\n");
-	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
-	DEBUG_PRINT_FORCE ("\n");
-
-	DEBUG_PRINT_FORCE ("\n");
-
-	return (AVAL_STATUS_SUCCESS);
-}
-#endif // #if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
 
 
 //**********************************************************************************

@@ -84,7 +84,7 @@ int cameraParamInitialize (void)
 #endif
 	
 #if !defined (MODE_FLASH_WRITE_COPY)
-	gpCameraUserParameter += QSPI_FLASH_WRITE_COPY_ADD_SIZE;
+	gpCameraUserParameter += QSPI_FLASH_WRITE_COPY_ADD_SIZE;		// Param領域は16byteのオフセットとする（Dump時に見にくい為。通常は4byte）
 #endif
 
 	// 保存パラメータ取得
@@ -127,40 +127,6 @@ _DONE:
 
 
 //**********************************************************************************
-// カメラ保存パラメータ関連の初期化(ARM1用)
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		-
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int cameraParamInitialize2 (void)
-{
-	// 共通パラメータ格納アドレス取得
-	gpCameraCommonParameter = (unsigned int *)CAMERA_PARAM_CONNON_ADRS;
-
-	// UserSetパラメータ格納アドレス取得
-#if !defined (MODE_SPECTRUM)
-	gpCameraUserParameter = (unsigned int *)CAMERA_PARAM_USER_ADRS;
-#else
-	#if defined (MODE_SPECTRUM_BOARD_TYPE)
-	gpCameraUserParameter = (unsigned int *)CAMERA_PARAM_USER_ADRS;
-	#else
-	gpCameraUserParameter = (unsigned int *)CAMERA_PARAM_USER_EXTEND_ADRS;
-	#endif
-#endif
-	
-#if defined (MODE_USERSET_SPECTRUM_PARAM)
-	// UserSet Spectrumパラメータ格納アドレス取得
-	gpCameraSpectrumParameter = (unsigned int *)CAMERA_PARAM_USER_SPECTRUM_ADRS;
-#endif // #if defined (MODE_USERSET_SPECTRUM_PARAM)
-
-	return (AVAL_STATUS_SUCCESS);
-}
-
-
-//**********************************************************************************
 // Defaultパラメータ設定
 //----------------------------------------------------------------------------------
 //	[ INPUT ]
@@ -181,20 +147,11 @@ int cameraParamSetDefault (int userNum)
 	// リスト数取得
 	size = sizeof (saveParamDataList) / sizeof (saveParamDataList[0]);
 
-	//@@@1
-	OUT32 (0x82006200,0);
-	//@@@1
 	if (userNum == CAMERA_FACTORY_NUM)
 	{
 		// Factoryパラメータ取得
 		for (i=1; i<size;i++)
 		{
-		    //@@@1
-		     OUT32 (0x82006200,i);
-		     if (i==0x120)
-	             OUT32 (0x82006204,saveParamDataList[i].regAdrs);
-		    //@@@1
-
 			// Set Register Address
 			pSaveparam[i].regAdrs = saveParamDataList[i].regAdrs;
 
@@ -1226,15 +1183,9 @@ int cameraParamWriteRegister (int userNum, unsigned int offset, unsigned int siz
 			// 0が設定されている場合は未設定と判断し何もしない
 			if (adrs != 0)
 			{
-				// DOG Offset1
-				if (adrs == FPGA_DOG_OFFSET1_ADRS)
-				{
-					// 黒レベル取得値
-					black = IN32 (FPGA_FFC_BLACK_TARGET_ADRS);
-					data -= black;
-				}
+#if 0	//@@@1
 				// DOG Offset2
-				else if (adrs == FPGA_DOG_OFFSET2_ADRS)
+				if (adrs == FPGA_DOG_OFFSET2_ADRS)
 				{
 					// 黒レベル取得値
 					black = IN32 (FPGA_FFC_BLACK_TARGET_ADRS);
@@ -1258,6 +1209,7 @@ int cameraParamWriteRegister (int userNum, unsigned int offset, unsigned int siz
 					}
 				}
 #endif
+#endif //@@@1
 
 				// レジスタ値設定
 				OUT32 (adrs, data);
@@ -1632,18 +1584,9 @@ int cameraParamSaveRegister (int userNum)
 		// レジスタ リストからアドレスを取得
 		if (saveParamDataList[i].mode == CAMERA_SAVE_MODE_REG_REF)
 		{
-			// Dog Offset1
-			if (pSaveparam[i].regAdrs == FPGA_DOG_OFFSET1_ADRS)
-			{
-				// レジスタ値取得
-				data = IN32 (pSaveparam[i].regAdrs);
-
-				// 黒レベル取得値
-				black = IN32 (FPGA_FFC_BLACK_TARGET_ADRS);
-				data += black;
-			}
+#if 0	//@@@1
 			// Dog Offset2
-			else if (pSaveparam[i].regAdrs == FPGA_DOG_OFFSET2_ADRS)
+			if (pSaveparam[i].regAdrs == FPGA_DOG_OFFSET2_ADRS)
 			{
 				// レジスタ値取得
 				data = IN32 (pSaveparam[i].regAdrs);
@@ -1682,6 +1625,7 @@ int cameraParamSaveRegister (int userNum)
 			}
 #endif
 			else
+#endif //@@@1
 			{
 				data = IN32 (pSaveparam[i].regAdrs);
 			}

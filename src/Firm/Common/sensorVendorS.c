@@ -85,6 +85,7 @@ extern int gSensorStatus;
 int sensorTimingInitialize (void)	//@@@1
 {
 	int gSensorTmgStatus = AVAL_STATUS_SUCCESS;
+#if 0   //@@@1
 	unsigned char id;
 	int regHold, acTmg;
 	unsigned char data8;
@@ -578,7 +579,7 @@ _DONE:
 	// Sensor Standby解除
 	//------------------------------------------------------------
 	sensorStandByCancel ();
-
+#endif //@@@1
 	return (gSensorTmgStatus);
 }
 
@@ -601,6 +602,9 @@ int sensorVendorSPowerOn (void)
 	unsigned char data8;
 	unsigned int data32;
 
+	//@@@1
+	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@B\n");
+	//@@@1
 	//------------------------------------------------------------
 	// 1.Pin Setting 
 	//------------------------------------------------------------
@@ -628,6 +632,10 @@ int sensorVendorSPowerOn (void)
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Power On Timeout Error.");
 	}
 	
+	//@@@1
+	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@C\n");
+	//@@@1
+	
 	//------------------------------------------------------------
 	// VR_EN
 	//------------------------------------------------------------
@@ -642,6 +650,9 @@ int sensorVendorSPowerOn (void)
 	if ((status = sensorRegWriteByte (id, SENSOR_REG_POWER_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	//@@@1
+	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@D\n");
+	//@@@1
 _DONE:
 	return (status);
 }
@@ -673,6 +684,10 @@ int sensorVendorSInitialize (void)
 	
 	DEBUG_PRINT ("Sensor Initialize\n");
 
+	//@@@1
+	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@E\n");
+	//@@@1
+
 	//------------------------------------------------------------
 	// BlackPixel
 	//------------------------------------------------------------
@@ -693,6 +708,9 @@ int sensorVendorSInitialize (void)
 	cxpSetRateData ((CXP_PORT_SINGLE << 16)  | CXP_RATE_3_125G);
 #endif
 
+	//@@@1
+	//@@@1
+	
 	//------------------------------------------------------------
 	// Bit取得
 	//------------------------------------------------------------
@@ -1437,6 +1455,7 @@ int sensorVendorSInitialize2 (void)
 		goto _DONE;
 	#endif
 	
+	#if 0	//@@@1
 	if (flip == MODE_ENABLE)
 	{
 		// Optical Black反転
@@ -1449,6 +1468,7 @@ int sensorVendorSInitialize2 (void)
 		if ((status = opticalBlackSetInvert (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 	}
+	#endif //@@@1
 #endif
 
 	//------------------------------------------------------------
@@ -2669,34 +2689,6 @@ int sensorStandByCancel (void)
 			goto _DONE;
 	}
 
-#if 0	//@@@1
-	//------------------------------------------------------------
-	// Set Sensor Input Ctrl Enable
-	//------------------------------------------------------------
-	OUT32 (FPGA_SENSOR_INPUT_CTRL_ADRS, FPGA_SENSOR_INPUT_CTRL_ENABLE_BIT);
-
-	//------------------------------------------------------------
-	// Check Sensor Input Ctrl Status
-	//------------------------------------------------------------
-	for (i=0; i<SENSOR_INPUT_CTRL_STATUS_TIMEOUT; i++)
-	{
-		data32 = IN32 (FPGA_SENSOR_INPUT_STATUS_ADRS);
-
-		if ((data32 & FPGA_SENSOR_INPUT_STATUS_RESET_END_BIT) == 0)
-			break;
-		
-		usDelay (2);
-	}
-	
-	// Check Timeout
-	if (i >= SENSOR_INPUT_CTRL_STATUS_TIMEOUT)
-	{
-		DEBUG_PRINT ("Sensor Input Ctrl Timeout Error\n");
-		//status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_TIMEOUT);
-		//goto _DONE;
-	}
-#endif //@@@1
-
 	//------------------------------------------------------------
 	// Get Shutter Mode
 	//------------------------------------------------------------
@@ -2704,13 +2696,13 @@ int sensorStandByCancel (void)
 		goto _DONE;
 
 
-	//@@@1#if defined (MODE_SENSOR_MASTER)
+	#if defined (MODE_SENSOR_MASTER)
 	//------------------------------------------------------------
 	// FPGA Master Mode
 	//------------------------------------------------------------
-	//@@@1if ((status = sensorSetMasterMode (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-	//@@@1#endif
+	if ((status = sensorSetMasterMode (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	#endif
 
 	//------------------------------------------------------------
 	// Master Mode
@@ -2739,17 +2731,13 @@ int sensorStandByCancel (void)
 	//------------------------------------------------------------
 	// Enable Trg Control
 	//------------------------------------------------------------
-	//@@@1if ((status = sensorSetTrgControl (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-	
-	sensorSetTrgControl (MODE_ENABLE);	//@@@1
+	if ((status = sensorSetTrgControl (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 #endif // #if defined (MODE_SENSOR_MASTER)
 
-
 //@@@1
-goto _DONE;
+	goto _DONE;
 //@@@1
-
 	//------------------------------------------------------------
 	// 撮像モード設定
 	//------------------------------------------------------------
@@ -2930,10 +2918,6 @@ goto _DONE;
 
 _DONE:
 	usDelay(200);	//@@@1
-
-	//@@@1
-	msDelay(1000);	//@@@1
-	//@@@1
 
 	//------------------------------------------------------------
 	// Check Sensor Training
@@ -9856,285 +9840,6 @@ int sensorTpGetMode (int *pMode)
 	// StandByモード解除
 	if ((status = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
-
-_DONE:
-	if (startMode != 0)
-		acquisitionStart ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// テストパターンインクリメント設定
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		wData				：水平インクリメント
-//		hData				：垂直インクリメント
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int sensorTpSetInc (unsigned char hInc, unsigned char vInc)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int regHold, acTmg;
-	unsigned char id;
-	int startMode = 0;
-
-	// Start Status
-	acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// StandByモード移行
-	if ((status = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// センサレジスタ設定
-	id = 7;			// ID
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	// 水平インクリメント取得
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_HPSTEP_ADRS, hInc, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// 垂直インクリメント取得
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_VPSTEP_ADRS, vInc, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-	
-	// StandByモード解除
-	if ((status = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-#if defined (MODE_SENSOR_IMX992) || defined (MODE_SENSOR_IMX993)
-	msDelay (200);
-#endif
-
-_DONE:
-	if (startMode != 0)
-		acquisitionStart ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// テストパターンインクリメント取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pHInc				：水平インクリメントを格納するポインタ
-//		pVInc				：垂直インクリメントを格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int sensorTpGetInc (unsigned char *pHInc, unsigned char *pVInc)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int regHold, acTmg;
-	unsigned char id;
-	unsigned char data8;
-	int startMode = 0;
-
-	// Check pHInc Parameter
-	if (pHInc == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Test Pattern Increment pHInc NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Check pVInc Parameter
-	if (pHInc == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Test Pattern Increment pVInc NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Start Status
-	acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// StandByモード移行
-	if ((status = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// センサレジスタ設定
-	id = 7;			// ID
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	// 水平インクリメント取得
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_HPSTEP_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pHInc = data8;
-
-	// 垂直インクリメント取得
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_VPSTEP_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pVInc = data8;
-
-	// StandByモード解除
-	if ((status = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-_DONE:
-	if (startMode != 0)
-		acquisitionStart ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// テストパターンデータ設定
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		data1				：データ1
-//		data2				：データ2
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int sensorTpSetData (unsigned int data1, unsigned int data2)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int regHold, acTmg;
-	unsigned char id;
-	int startMode = 0;
-	unsigned char data8;
-
-	// Start Status
-	acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// StandByモード移行
-	if ((status = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// センサレジスタ設定
-	id = 7;			// ID
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	// Data1 Low
-	data8 = (unsigned char)data1;
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_DATA1_L_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Data1 High
-	data8 = (unsigned char)((data1 & SENSOR_REG_PG_DATA1_MASK)>>8);
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_DATA1_H_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Data2 Low
-	data8 = (unsigned char)data2;
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_DATA2_L_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Data2 High
-	data8 = (unsigned char)((data2 & SENSOR_REG_PG_DATA2_MASK)>>8);
-	if ((status = sensorRegWriteByte (id, SENSOR_REG_PG_DATA2_H_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-	
-	// StandByモード解除
-	if ((status = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-#if defined (MODE_SENSOR_IMX992) || defined (MODE_SENSOR_IMX993)
-	msDelay (200);
-#endif
-
-_DONE:
-	if (startMode != 0)
-		acquisitionStart ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// テストパターンデータ取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pData1				：データ1を格納するポインタ
-//		pData2				：データ2を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int sensorTpGetData (unsigned int *pData1, unsigned int *pData2)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int regHold, acTmg;
-	unsigned char id;
-	unsigned char data8;
-	int startMode = 0;
-
-	// Check pData1 Parameter
-	if (pData1 == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Test Pattern Data pData1 NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Check pData2 Parameter
-	if (pData2 == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Test Pattern Data pDat2 NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Start Status
-	acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// センサレジスタ設定
-	id = 7;			// ID
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	// Data1 Low
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_DATA1_L_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pData1 = data8;
-
-	// Data1 High
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_DATA1_H_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pData1 |= ((unsigned int)data8<<8);
-
-	// Data2 Low
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_DATA2_L_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pData2 = data8;
-
-	// Data2 High
-	if ((status = sensorRegReadByte (id, SENSOR_REG_PG_DATA2_H_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	*pData2 |= ((unsigned int)data8<<8);
 
 _DONE:
 	if (startMode != 0)

@@ -337,20 +337,11 @@ int cxpUserInit (void)
 	memset((void*) gXmlFileName2, 0, CXP_XML_URL_SIZE);
 	memset((void*) gXmlFileNameUpdate, 0, CXP_XML_URL_SIZE);
 
-//@@@@1
-	DEBUG_PRINT_FORCE("Qspi Read XML  File Name\n");
-//@@@@1
-
 	// XML File Name取得
 	if ((status = qspiFlashRead((unsigned int)FLASH_XML_FILE_NAME_ADRS, (unsigned char*)gXmlFileName1, (unsigned int) CXP_XML_URL_SIZE)) != AVAL_STATUS_SUCCESS)
 	{
 		memset((void*) gXmlFileName1, 0, CXP_XML_URL_SIZE);
 	}
-
-//@@@@1
-	DEBUG_PRINT_FORCE("XML Search\n");
-//@@@@1
-
 
 	for (i = 0; i < CXP_XML_URL_SIZE; i++)
 	{
@@ -431,10 +422,6 @@ int cxpUserInit (void)
 		if (gXMLSize > FLASH_XML_SIZE)
 			gXMLSize = FLASH_XML_SIZE;
 
-//@@@@1
-	DEBUG_PRINT_FORCE("Qspi Read XML\n");
-//@@@@1
-
 		qspiFlashRead (FLASH_XML_ADRS, (unsigned char *)FIRM_XML_FILE_ADRS, gXMLSize);
 
 		// Swap
@@ -456,8 +443,6 @@ int cxpUserInit (void)
 		memset((void*) gXmlFileName1, 0, CXP_XML_URL_SIZE);
 		memset((void*) gXmlFileName2, 0, CXP_XML_URL_SIZE);
 	}
-	
-	DEBUG_PRINT_FORCE("@@@1\n")	;
 	
 	// ---- Initiates Global variables for File Access Control --------------------------------
 	fileSelector = 0;
@@ -542,8 +527,6 @@ int cxpUserInit (void)
 			fileResult[i][j] = 0;
 		}
 	}
-
-	DEBUG_PRINT_FORCE("@@@2\n")	;
 
 	return (status);
 }

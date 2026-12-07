@@ -632,8 +632,12 @@ int dpcSetParam (DPC_PARAM *pDpcParam)
 	if ((status = dogParamSave ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	// デジタルオフセットゲイン設定
-	if ((status = dogSetOffsetGain (0, 0, 1.0)) != AVAL_STATUS_SUCCESS)
+	// Digital Offset2設定
+	if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Digital Gain設定
+	if ((status = digitalSetGain (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 	
 	//----------------------------------------------------------------------
@@ -774,8 +778,8 @@ int dpcCorrectionMain (DPC_PARAM dpcParam, int loopTotal)
 	dpcSetMemory (dpcParam.dpcNo, pImageDefectionInfo, index);
 
 	// 欠陥画素補正数設定
-	OUT32 (FIRM_DATA_DPC_NUM_ADRS, index);
-
+	dpcSetDefectionCount (index);
+	
 	//------------------------------------------------------------
 	// DPC Enable
 	//------------------------------------------------------------
@@ -1767,7 +1771,9 @@ int dpcMapAdd (int dpcCountNew)
 	//------------------------------------------------------------
 	// 欠陥画素補正数取得
 	//------------------------------------------------------------
-	dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+	if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	dpcCount += dpcCountNew;
 
 	if (dpcCount >= NUM_DEFECTION_PIX)
@@ -1783,7 +1789,7 @@ int dpcMapAdd (int dpcCountNew)
 	else
 	{
 		// 欠陥画素補正数設定
-		OUT32 (FIRM_DATA_DPC_NUM_ADRS, dpcCount);
+		dpcSetDefectionCount (dpcCount);
 
 		// サイズ取得
 		size = DPC_MEMORY_NEW_SIZE;

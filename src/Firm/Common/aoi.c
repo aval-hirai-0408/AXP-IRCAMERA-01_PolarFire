@@ -36,17 +36,10 @@ int gAoiStatus = 0;		// AOI Status
 int aoiInitialize (void)
 {
 	int status;
-#if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
 	unsigned int data32;
-#endif
 
 	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "AOI Initialize\n");
 
-#if !defined (MODE_ROI_VERSION2)
-	// AOI Disable
-	aoiSetUpdate (AOI_DISABLE);
-#endif
-	
 	// Register Data Restore
 	if ((status = cameraParamWriteRegister (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_AOI_ADRS, CAMERA_SAVE_AOI_SIZE)) != AVAL_STATUS_SUCCESS)
 	{
@@ -54,22 +47,9 @@ int aoiInitialize (void)
 		return (status);
 	}
 
-
-#if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
 	// Bit
-	data32 = IN32 (FPGA_AOI_BITWIDTH_ADRS);
+	data32 = IN32 (FPGA_SENSOR_IMG_CTRL_BIT_ADRS);
 	OUT32 (FIRM_DATA_PIXEL_FORMAT, data32);
-#endif
-
-
-#if !defined (MODE_ROI_VERSION2)
-	// 更新処理実行
-	if ((status = aoiSetUpdate (AOI_ENABLE)) != AVAL_STATUS_SUCCESS)
-	{
-		gAoiStatus = status;
-		return (status);
-	}
-#endif
 
 #if defined (MODE_BINNING)
 	// Register Data Restore
@@ -80,81 +60,7 @@ int aoiInitialize (void)
 	}
 #endif
 
-
 	return (AVAL_STATUS_SUCCESS);
-}
-
-
-//**********************************************************************************
-// AOI Update設定
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		mode				：AOI更新設定(0=無効/1=有効)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiSetUpdate (int mode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data;
-
-	// Check mode Parameter
-	if ((mode != AOI_ENABLE) && (mode != AOI_DISABLE))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "AOI Update mode(%d) Parameter Error.\n", mode);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// AOI取得
-	data = IN32 (FPGA_AOI_UPDATE_ADRS);
-
-	if (mode == AOI_ENABLE)
-		data |= FPGA_AOI_UPDATE_ENABLE_BIT;
-	else
-		data &= ~FPGA_AOI_UPDATE_ENABLE_BIT;
-	
-	// AOI設定
-	OUT32 (FPGA_AOI_UPDATE_ADRS, data);
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// AOI Update取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pMode				：AOI更新情報を格納するポインタ(0=無効/1=有効)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiGetUpdate (int *pMode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data;
-
-	// Check pMode Parameter
-	if (pMode == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "AOI Update pMode NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Update取得
-	data = IN32 (FPGA_AOI_UPDATE_ADRS);
-	if (data & FPGA_AOI_UPDATE_ENABLE_BIT)
-		*pMode = AOI_ENABLE;
-	else
-		*pMode = AOI_DISABLE;
-
-_DONE:
-	return (status);
 }
 
 
@@ -615,11 +521,11 @@ int cameraGetBitWidthGigE (int *pBit)
 
 	data = IN32 (FPGA_SENSOR_IMG_CTRL_BIT_ADRS) & FPGA_SENSOR_IMG_CTRL_BIT_MASK;
 
-	if (data == FPGA_AOI_BITWIDTH_8BIT)
+	if (data == FPGA_SENSOR_IMG_CTRL_8BIT)
 		*pBit = GVSP_PIX_MONO8;
-	else if (data == FPGA_AOI_BITWIDTH_10BIT)
+	else if (data == FPGA_SENSOR_IMG_CTRL_10BIT)
 		*pBit = GVSP_PIX_MONO10;
-	else if (data == FPGA_AOI_BITWIDTH_12BIT)
+	else if (data == FPGA_SENSOR_IMG_CTRL_12BIT)
 		*pBit = GVSP_PIX_MONO12;
 	else
 	{
@@ -636,82 +542,41 @@ _DONE:
 
 
 //**********************************************************************************
-// AOI PAD設定
+// Bitシフト数取得
 //----------------------------------------------------------------------------------
 //	[ INPUT ]
-//		x					：Xパディングサイズ
-//		y					：Yパディングサイズ
+//		bit					：Bit Width(8=8bit/10=10bit/12=12bit/14=14bit)
+//		pShift				：シフト数を格納するポインタ
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int aoiSetPad (int x, int y)
+int aoiGetShift12 (int bit, int *pShift)
 {
 	int status = AVAL_STATUS_SUCCESS;
 
-	// Check x Parameter
-	if (x > WidthMax())
+	// Check pShift Parameter
+	if (pShift == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Pad X(%d) Parameter Error. (Min:0 / Max:%d)\n", x, WidthMax());
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "AOI Shift pSize Parameter Error.\n");
 		goto _DONE;
 	}
 
-	// Check y Parameter
-	if (y > HeightMax())
+	// データサイズ取得
+	if (bit == 8)
+		*pShift = PIXEL_8_SHIFT;
+	else if  (bit == 10)
+		*pShift = PIXEL_10_SHIFT;
+	else if  (bit == 12)
+		*pShift = PIXEL_12_SHIFT;
+	else
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Pad Y(%d) Parameter Error. (Min:0 / Max:%d)\n", y, HeightMax());
+		sprintf (gLogMsgBuff, "Shift Bit(%d) Parameter Error. \n", bit);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
-
-	// Set X Padding
-	OUT32 (FPGA_AOI_XPAD_ADRS, (x & FPGA_AOI_XPAD_MASK));
-
-	// Set Y Padding
-	OUT32 (FPGA_AOI_YPAD_ADRS, (y & FPGA_AOI_YPAD_MASK));
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// AOI XY PAD取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pX					：Xパディングサイズを格納するポインタ
-//		pY					：Yパディングサイズを格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiGetPad (int *pX, int *pY)
-{
-	int status = AVAL_STATUS_SUCCESS;
-
-	// Check pX Parameter
-	if (pX == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Pad pX NULL Parameter Error.\n");
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Check pY Parameter
-	if (pY == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Pad pY NULL Parameter Error.\n");
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	*pX = IN32 (FPGA_AOI_XPAD_ADRS) & FPGA_AOI_XPAD_MASK;
-	*pY = IN32 (FPGA_AOI_YPAD_ADRS) & FPGA_AOI_YPAD_MASK;
 
 _DONE:
 	return (status);
@@ -732,9 +597,17 @@ int aoiSetPatternMain (int index)
 	int status = AVAL_STATUS_SUCCESS;
 	int sensorMode;
 	unsigned int save;
+	int startMode = 0;
 
 	// 設定値取得
 	save = IN32 (FIRM_DATA_TEST_PATTERN);
+
+	// Start Status
+	acquisitionGetStartFlag (&startMode);
+
+	// 取り込み停止
+	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	if (index == 0)		// 撮像画像
 	{
@@ -742,20 +615,17 @@ int aoiSetPatternMain (int index)
 		if ((status = ffcSetMode (1, 1)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-		if (save == 0)
-		{
+		msDelay (3000);	//@@@1
+		
+		// ROI Test Pattern Disable
+		if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-		}
-		else if ((save >= (AOI_TP_MIN_AREA+1)) || (save <= AOI_TP_MAX_AREA))
-		{
-			if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
-				goto _DONE;
-		}
-		else
-		{
-			if ((status = sensorTpSetMode (0)) != AVAL_STATUS_SUCCESS)
-				goto _DONE;
-		}
+
+		msDelay (3000);	//@@@1
+
+		// Sensor Test Pattern Disable
+		if ((status = sensorTpSetMode (0)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
 	}
 	else if ((index >= (AOI_TP_MIN_AREA+1)) && (index <= AOI_TP_MAX_AREA))
 	{
@@ -764,15 +634,24 @@ int aoiSetPatternMain (int index)
 	}
 	else if  ((index >= AOI_TP_SENSOR_MIN) && (index <= AOI_TP_SENSOR_MAX))
 	{
+		// ROIのTest Pattern Disable
+		if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+
+		msDelay (3000);	//@@@1
+
 		// FFC設定
 		if ((status = ffcSetMode (0, 0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
+
+		msDelay (3000);	//@@@1
 
 		if (index == AOI_TP_SENSOR_SEQUENCE_PATTERN)
 			sensorMode = 1;
 		else
 			sensorMode = 3;
 
+		// Set Sensor Test Pattern
 		if ((status = sensorTpSetMode (sensorMode)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 	}
@@ -788,6 +667,9 @@ int aoiSetPatternMain (int index)
 	OUT32 (FIRM_DATA_TEST_PATTERN, index);
 
 _DONE:
+	if (startMode != 0)
+		acquisitionStart ();
+
 	return (status);
 }
 
@@ -877,30 +759,34 @@ _DONE:
 int aoiSetTpInc (int horizon, int virtical)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
 
 	// Check horizon Parameter
-	if ((horizon < AOI_TP_HORIZON_INC_VERSION2_MIN) || (horizon > AOI_TP_HORIZON_INC_VERSION2_MAX))
+	if ((horizon < AOI_TP_HORIZON_INC_MIN) || (horizon > AOI_TP_HORIZON_INC_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Test Pattern X Inc(%d) Parameter Error. (Min:%d / Max:%d)\n", horizon, AOI_TP_HORIZON_INC_VERSION2_MIN, AOI_TP_HORIZON_INC_VERSION2_MAX);
+		sprintf (gLogMsgBuff, "Test Pattern X Inc(%d) Parameter Error. (Min:%d / Max:%d)\n", horizon, AOI_TP_HORIZON_INC_MIN, AOI_TP_HORIZON_INC_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
 	// Check vertical Parameter
-	if ((virtical < AOI_TP_VIRTICAL_INC_VERSION2_MIN) || (virtical > AOI_TP_VIRTICAL_INC_VERSION2_MAX))
+	if ((virtical < AOI_TP_VIRTICAL_INC_MIN) || (virtical > AOI_TP_VIRTICAL_INC_MAX))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Test Pattern Y Inc(%d) Parameter Error. (Min:%d / Max:%d)\n", virtical, AOI_TP_VIRTICAL_INC_VERSION2_MIN, AOI_TP_VIRTICAL_INC_VERSION2_MAX);
+		sprintf (gLogMsgBuff, "Test Pattern Y Inc(%d) Parameter Error. (Min:%d / Max:%d)\n", virtical, AOI_TP_VIRTICAL_INC_MIN, AOI_TP_VIRTICAL_INC_MAX);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
-	// Set horizon Increment
-	OUT32 (FPGA_AOI_TP_XINC_ADRS, (horizon & FPGA_AOI_TP_XINC_VERSION2_MASK));
+	// Set Horizon Increment
+	data32 = horizon & FPGA_AOI_TP_XINC_MASK;
 
 	// Set virtical Increment
-	OUT32 (FPGA_AOI_TP_YINC_ADRS, (virtical & FPGA_AOI_TP_YINC_VERSION2_MASK));
+	data32 |= ((virtical & FPGA_AOI_TP_YINC_MASK) << FPGA_AOI_TP_YINC_SHIFT);
+
+	// Set Increment
+	OUT32 (FPGA_AOI_TP_INC_ADRS, data32);
 
 _DONE:
 	return (status);
@@ -920,6 +806,7 @@ _DONE:
 int aoiGetTpInc (int *pHorizon, int *pVirtical)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
 
 	// Check pHorizon Parameter
 	if (pHorizon == NULL)
@@ -937,8 +824,10 @@ int aoiGetTpInc (int *pHorizon, int *pVirtical)
 		goto _DONE;
 	}
 
-	*pHorizon = IN32 (FPGA_AOI_TP_XINC_ADRS) & FPGA_AOI_TP_XINC_VERSION2_MASK;
-	*pVirtical = IN32 (FPGA_AOI_TP_YINC_ADRS) & FPGA_AOI_TP_YINC_VERSION2_MASK;
+	data32 = IN32 (FPGA_AOI_TP_INC_ADRS);
+
+	*pHorizon = data32 & FPGA_AOI_TP_XINC_MASK;
+	*pVirtical = (data32 >> FPGA_AOI_TP_YINC_SHIFT) & FPGA_AOI_TP_YINC_MASK;
 
 _DONE:
 	return (status);
@@ -1031,14 +920,12 @@ int aoiSetXflip (int mode)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data;
 	int startMode = 0;
-#if defined (MODE_DPC_GRID_UPDATE)
 	int count;
 	int dpcNum = 0;
 	unsigned int dpcMemAdrs;
-#endif
 
 	// Check mode Parameter
-	if ((mode != XFLIP_ENABLE) && (mode != XFLIP_DISABLE))
+	if ((mode != MODE_ENABLE) && (mode != MODE_DISABLE))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
 		sprintf (gLogMsgBuff, "Xflip Mode(%d) Parameter Error.\n", mode);
@@ -1056,7 +943,7 @@ int aoiSetXflip (int mode)
 	// XFLIP設定
 	data = IN32 (FPGA_XFLIP_CTRL_ADRS);
 
-	if (mode == XFLIP_ENABLE)
+	if (mode == MODE_ENABLE)
 	{
 		// すでにEnable?
 		if (data & FPGA_XFLIP_ENABLE_BIT)
@@ -1068,10 +955,6 @@ int aoiSetXflip (int mode)
 		// Flag設定
 		data |= FPGA_XFLIP_ENABLE_BIT;
 		OUT32 (FPGA_XFLIP_CTRL_ADRS, data);
-
-		// Optical Black反転
-		if ((status = opticalBlackSetInvert (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
 
 		// FFC反転
 		if ((status = ffcDataXFlip (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
@@ -1097,10 +980,6 @@ int aoiSetXflip (int mode)
 		// Flagクリア
 		data &= ~FPGA_XFLIP_ENABLE_BIT;
 		OUT32 (FPGA_XFLIP_CTRL_ADRS, data);
-
-		// Optical Black正転
-		if ((status = opticalBlackSetInvert (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
 
 		// FFC正転
 		if ((status = ffcDataXFlip (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
@@ -1155,7 +1034,7 @@ int aoiGetXflip (int *pMode)
 	if (pMode == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Xflip pMode NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Xflip NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -1163,88 +1042,14 @@ int aoiGetXflip (int *pMode)
 	data = IN32 (FPGA_XFLIP_CTRL_ADRS);
 
 	if (data & FPGA_XFLIP_ENABLE_BIT)
-		*pMode = XFLIP_ENABLE;
+		*pMode = MODE_ENABLE;
 	else
-		*pMode = XFLIP_DISABLE;
+		*pMode = MODE_DISABLE;
 
 _DONE:
 	return (status);
 }
 #endif // #if (MODE_SENSOR_VENDOR == SENSOR_VENDOR_S)
-
-
-//**********************************************************************************
-// Bitシフト数取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		bit					：Bit Width(8=8bit/10=10bit/12=12bit/14=14bit)
-//		pShift				：シフト数を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiGetShift (int bit, int *pShift)
-{
-	int status = AVAL_STATUS_SUCCESS;
-
-	// Check pShift Parameter
-	if (pShift == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "AOI Shift pSize Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// データサイズ取得
-	if (bit == 8)
-		*pShift = PIXEL_8_SHIFT;
-	else if  (bit == 10)
-		*pShift = PIXEL_10_SHIFT;
-	else if  (bit == 12)
-		*pShift = PIXEL_12_SHIFT;
-	else if  (bit == 14)
-		*pShift = PIXEL_14_SHIFT;
-	else
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Shift Bit(%d) Parameter Error. \n", bit);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// Bitシフト数取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		bit					：Bit Width(8=8bit/10=10bit/12=12bit/14=14bit)
-//		pShift				：シフト数を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiGetShift2 (int bit, int *pShift)
-{
-	int status = AVAL_STATUS_SUCCESS;
-
-	// Check pShift Parameter
-	if (pShift == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Shift pSize Parameter Error\n");
-		goto _DONE;
-	}
-
-	// シフト数取得
-	*pShift = MODE_CAMERA_BIT - bit;
-
-_DONE:
-	return (status);
-}
 
 
 //**********************************************************************************
@@ -1288,68 +1093,15 @@ int aoiGetFlipX (int x, int *pFlipx)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// Flip有効?
 #if !defined (MODE_SENSOR_X_REVERSE)
-	if (flipMode == XFLIP_ENABLE)
+	if (flipMode == MODE_ENABLE)
 		x = width - 1 - x;
 #else
-	if (flipMode == XFLIP_DISABLE)
-		x = width - 1 - x;
-#endif
-
-	// x座標設定
-	*pFlipx = x;
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// Flip X取得(Flip状態を引数で指定)
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		x					：ｘ座標(0はじまり)
-//		pFlipx				：Flipを考慮したx座標を格納するポインタ
-//		flip				：Flip
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int aoiGetFlipX2 (int x, int *pFlipx, int flipMode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int width;
-
-	// Get Width
-	width = sensorWidth ();
-
-	// Check x Parameter
-	if (x >= width)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Get FlipX x(0x%x) Parameter Error.(Min = 0x00 / Max = 0x%x)\n", x, width);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Check pFlipx Parameter
-	if (pFlipx == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Get FlipX pFlipx Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Flip有効?
-#if !defined (MODE_SENSOR_X_REVERSE)
-	if (flipMode == XFLIP_ENABLE)
-		x = width - 1 - x;
-#else
-	if (flipMode == XFLIP_DISABLE)
+	if (flipMode == MODE_DISABLE)
 		x = width - 1 - x;
 #endif
 

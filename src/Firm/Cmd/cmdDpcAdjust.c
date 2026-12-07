@@ -133,8 +133,9 @@ int cmdDpcMapInfo (void *str)
 
 	if (argc == 1)
 	{
-		// 欠陥画素補正数設定
-		dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+		// 欠陥画素補正数取得
+		if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
 
 		// 欠陥補正あり
 		if (dpcCount == 0)
@@ -238,8 +239,9 @@ int cmdDpcMapInfoAdmin (void *str)
 
 	if (argc == 1)
 	{
-		// 欠陥画素補正数設定
-		dpcCount = IN32 (FIRM_DATA_DPC_NUM_ADRS);
+		// 欠陥画素補正数取得
+		if ((status = dpcGetDefectionCount (&dpcCount)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
 
 		// 欠陥補正あり
 		if (dpcCount == 0)
@@ -500,6 +502,7 @@ int cmdDpcPixelNum (void *str)
 
 		#else // #if defined (MODE_DPC_GRID_UPDATE)
 
+		#if 0	//@@@1
 		int mode;
 
 		// 設定
@@ -516,6 +519,12 @@ int cmdDpcPixelNum (void *str)
 			if ((status = dpcEndSearch2 (DPC_MEMORY_ADRS, (int *)&number)) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
 		}
+		#endif //@@@1
+		
+		// 欠陥座標データ数
+		if ((status = dpcGetDefectionCount (&number)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+
 
 		#endif // #if defined (MODE_DPC_GRID_UPDATE)
 

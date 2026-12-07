@@ -36,7 +36,6 @@
 #include "firm.h"
 #include "fpga.h"
 #include "cameraSave.h"
-#include "gigeCmd.h"
 #include "zlib.h"
 
 #include "../Cmd/cmd.h"

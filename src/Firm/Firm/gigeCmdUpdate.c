@@ -44,7 +44,6 @@ extern unsigned int fileExecWriteDoneSize;
 int gigeCmdFirmUpload (unsigned int flashAdrs, unsigned char *pBuffer, unsigned int size)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	int endCmd = FIRM_CMD_OK;
 	unsigned int buff;
 	unsigned char *pUpdatePtr;
 	unsigned int updateSize;
@@ -138,7 +137,6 @@ _DONE:
 int gigeCmdFirmUploadMulti (unsigned int flashAdrs, unsigned char *pBuffer)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	int endCmd = FIRM_CMD_OK;
 	int saveLed0 = -1;
 	unsigned int size;
 	int sec;
@@ -274,7 +272,6 @@ _DONE:
 int gigeCmdXmlUpload (unsigned int flashAdrs, unsigned char *pBuffer, unsigned int size)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	int endCmd = FIRM_CMD_OK;
 	int saveLed0 = -1;
 	int i;
 	unsigned char data8;
@@ -471,9 +468,7 @@ _DONE:
 int gigeCmdDpcUpload (void *pAdrs, unsigned int offset, unsigned int size)
 {
 	int status = AVAL_STATUS_SUCCESS;
-#if defined (MODE_DPC_GRID_UPDATE)
 	int dpcIndex;
-#endif
 
 	// DPCデータ設定
 	if ((status = dpcSetMemoryNormal (pAdrs, offset, size)) != AVAL_STATUS_SUCCESS)

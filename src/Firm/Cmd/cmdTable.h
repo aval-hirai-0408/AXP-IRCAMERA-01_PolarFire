@@ -145,11 +145,6 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"tpinc",			 			(CMDFUNC)cmdAoiTpInc,					(CMDFUNC)cmdAoiTpIncHelp, 						OPT_NONE},
 	{ (char *)"tpposition",					(CMDFUNC)cmdAoiTpPosition,				(CMDFUNC)cmdAoiTpPositionHelp, 					OPT_NONE},
 
-	{ (char *)"tpmodesensor",				(CMDFUNC)cmdSensorTpMode,				(CMDFUNC)cmdSensorTpModeHelp, 					OPT_NONE},	//@@@1
-	{ (char *)"tpincsensor",				(CMDFUNC)cmdSensorTpInc,				(CMDFUNC)cmdSensorTpIncHelp, 					OPT_NONE},	//@@@1
-	{ (char *)"tpdatasensor",				(CMDFUNC)cmdSensorTpData,				(CMDFUNC)cmdSensorTpDataHelp, 					OPT_NONE},	//@@@1
-
-
 //============================================================================================================================================
 // FFC
 //============================================================================================================================================
@@ -274,7 +269,6 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"gain",						(CMDFUNC)cmdDigitalGain,				(CMDFUNC)cmdDigitalGainHelp, 					OPT_NONE},
 	{ (char *)"gainx",						(CMDFUNC)cmdDigitalGainX,				(CMDFUNC)cmdDigitalGainXHelp, 					OPT_NONE},
 	{ (char *)"blacklevel",					(CMDFUNC)cmdDigitalOffset,				(CMDFUNC)cmdDigitalOffsetHelp, 					OPT_NONE},
-	{ (char *)"blacklevel1",				(CMDFUNC)cmdDigitalOffset1,				(CMDFUNC)cmdDigitalOffset1Help, 				OPT_NONE},
 #endif
 
 
@@ -422,8 +416,6 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"dipsw",	   				   	(CMDFUNC)cmdDipsw,						(CMDFUNC)cmdDipswHelp, 							OPT_NONE},
 
 	{ (char *)"reset",	   				   	(CMDFUNC)cmdReset,						(CMDFUNC)cmdResetHelp, 							OPT_NONE},
-
-	//@@@1{ (char *)"baudrate",			   		(CMDFUNC)cmdBaudRate,					(CMDFUNC)cmdBaudRateHelp, 						OPT_NONE},
 
 	{ (char *)"led",						(CMDFUNC)cmdLed,						(CMDFUNC)cmdLedHelp, 							OPT_NONE},
 	{ (char *)"leddebugmode",				(CMDFUNC)cmdLedDebugMode,				(CMDFUNC)cmdLedDebugModeHelp, 					OPT_NONE},

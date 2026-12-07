@@ -88,8 +88,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{0x00, 										FLASH_FFC0_ADRS,		 	CAMERA_SAVE_MODE_WRITE_OTHER},	// FFC Flashアドレス(特殊)(0x108)
 	{0x00, 										FFC_DEFAULT_NUMBER,		 	CAMERA_SAVE_MODE_WRITE_OTHER},	// FFC 番号(特殊)(0x110)
 	{FIRM_DATA_FFC_CORECTION_MODE_ADRS, 		FFC_CORMODE_DEFAULT,		CAMERA_SAVE_MODE_DATA},			// FFC補正モード(0x118)
+	{FPGA_FFC_DMA_SIZE_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// FFC Size(0x120)
 
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x120)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x128)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x130)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x138)
@@ -130,12 +130,13 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{FPGA_DPC_CTRL_ADRS, 						DPC_DEFAULT_MODE, 			CAMERA_SAVE_MODE_DATA},			// DPCイネーブル(0x180)
 	{FPGA_DPC_DMA_ADRS,		 					DPC_MEMORY_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPCアドレス(0x188)
 	//@@@1{FPGA_DPC_DMA_SIZE_ADRS, 					0x00, 						CAMERA_SAVE_MODE_REG_REF},		// DPCサイズ(0x190)
-		{FPGA_DPC_DMA_SIZE_ADRS, 					(2056*512), 						CAMERA_SAVE_MODE_DATA},		// DPCサイズ(0x190)
+	{FPGA_DPC_DMA_SIZE_ADRS, 					(2056*512), 						CAMERA_SAVE_MODE_DATA},		// DPCサイズ(0x190)
 	{0x00,										FLASH_DPC_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC Flashアドレス(特殊)(0x198)
 	{0x00, 										DPC_FACTORY_NUMBER,			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC 番号(特殊)(0x1a0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1d8)
@@ -146,10 +147,11 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 
 #else // #if defined (MODE_DPC)
 
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1c0)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x180)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x188)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x190)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x198)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1b8)
@@ -195,6 +197,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x218)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x220)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x228)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x230)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x238)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x240)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0x248)
@@ -208,45 +211,14 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 #endif //#if defined (MODE_LUT)
 
 
-//@@@1
-#if 0
 	//------------------------------------------------------------------------------------------
 	// AOI
 	//------------------------------------------------------------------------------------------
-	{FPGA_AOI_BITWIDTH_ADRS,					DEFAULT_BIT_FPGA,			CAMERA_SAVE_MODE_DATA},			// Bit幅(0x280)
-	{FIRM_DATA_WIDTH_ADRS, 						IMG_WIDTH,					CAMERA_SAVE_MODE_DATA},			// Xサイズ(0x288)
-	{FIRM_DATA_HEIGHT_ADRS, 					IMG_HEIGHT,					CAMERA_SAVE_MODE_DATA},			// Yサイズ(0x290)
+	{FPGA_SENSOR_IMG_CTRL_BIT_ADRS,				DEFAULT_BIT_FPGA,			CAMERA_SAVE_MODE_DATA},			// Bit幅(0x280)
+	{FPGA_ROI_CAMERA_X_ADRS, 					DEFAULT_ROI_WIDTH0,			CAMERA_SAVE_MODE_DATA},			// Xサイズ(0x288)
+	{FPGA_ROI_CAMERA_Y_ADRS, 					DEFAULT_ROI_HEIGHT0,		CAMERA_SAVE_MODE_DATA},			// Yサイズ(0x290)
 	{FIRM_DATA_BIT8_CONVERT_MODE, 				0x01,						CAMERA_SAVE_MODE_DATA},			// Bit8 Convert Mode(0x298)
-
-#if defined (MODE_SENSOR_XFLIP)
-	#if !defined (MODE_XFLIP_INVERT)
 	{FPGA_XFLIP_CTRL_ADRS,		 				0x00,						CAMERA_SAVE_MODE_REG_REF},		// XFLIP(0x2a0)
-	#else
-	{FPGA_XFLIP_CTRL_ADRS,		 				0x01,						CAMERA_SAVE_MODE_DATA},			// XFLIP(0x2a0)
-	#endif
-#else // #if defined (MODE_SENSOR_XFLIP)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-#endif // #if defined (MODE_SENSOR_XFLIP)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2c0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2c8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2d0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2d8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2e0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2e8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2f0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2f8)
-#else
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a0)
-
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b8)
@@ -259,9 +231,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2f0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2f8)
 
-	#endif//@@@1
 
-#if 1	//@@@1
 	//------------------------------------------------------------------------------------------
 	// Acquisition Control
 	//------------------------------------------------------------------------------------------
@@ -342,85 +312,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4e8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4f0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4f8)
-#else //@@@1
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
 
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x348)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x350)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x358)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x360)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x368)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x370)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x378)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x420)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x428)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x430)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x420)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x428)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x430)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x420)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x428)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x430)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x420)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x428)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x430)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x420)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x428)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x430)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x438)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x440)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x448)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x450)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x458)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x460)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x468)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x470)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x478)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x480)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x488)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x490)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x498)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4a8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4b0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4b8)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4c0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4c8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4d0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4d8)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4e0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4e8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4f0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x4f8)
-#endif	//@@@1
 
 #if defined (MODE_GENICAM_COUNTER)
 	//------------------------------------------------------------------------------------------
@@ -837,8 +729,16 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	//------------------------------------------------------------------------------------------
 	// ROI
 	//------------------------------------------------------------------------------------------
-//@@@1#if defined (MODE_ROI_VERSION2)
-#if 0//@@@1
+	#if 1
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA00)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA08)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA10)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA18)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA20)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA28)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA30)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA38)
+	#else
 	{FPGA_ROI_CAMERA_Y0_ADRS, 					DEFAULT_ROI_HEIGHT0,		CAMERA_SAVE_MODE_DATA},			// Height0(FPGA/Sensor)(0xA00)
 	{FPGA_ROI_CAMERA_Y1_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Height1(FPGA/Sensor)(0xA08)
 	{FPGA_ROI_CAMERA_Y2_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Height2(FPGA/Sensor)(0xA10)
@@ -847,7 +747,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{FPGA_ROI_CAMERA_Y5_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Height5(FPGA/Sensor)(0xA28)
 	{FPGA_ROI_CAMERA_Y6_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Height6(FPGA/Sensor)(0xA30)
 	{FPGA_ROI_CAMERA_Y7_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Height7(FPGA/Sensor)(0xA38)
-
+	#endif
+	
 	{FIRM_DATA_ROI_Y0_ADRS, 					DEFAULT_ROI_HEIGHT0,		CAMERA_SAVE_MODE_DATA},			// Height0(Memory)(0xA40)
 	{FIRM_DATA_ROI_Y1_ADRS, 					0x00,						CAMERA_SAVE_MODE_DATA},			// Height1(Memory)(0xA48)
 	{FIRM_DATA_ROI_Y2_ADRS, 					0x00,						CAMERA_SAVE_MODE_DATA},			// Height2(Memory)(0xA50)
@@ -857,7 +758,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{FIRM_DATA_ROI_Y6_ADRS, 					0x00,						CAMERA_SAVE_MODE_DATA},			// Height6(Memory)(0xA70)
 	{FIRM_DATA_ROI_Y7_ADRS, 					0x00,						CAMERA_SAVE_MODE_DATA},			// Height7(Memory)(0xA78)
 
-	{FPGA_ROI_CAMERA_X0_ADRS, 					DEFAULT_ROI_WIDTH0,			CAMERA_SAVE_MODE_DATA},			// Width0(FPGA/Sensor)(0xA80)
+	//{FPGA_ROI_CAMERA_X0_ADRS, 					DEFAULT_ROI_WIDTH0,		CAMERA_SAVE_MODE_DATA},			// Width0(FPGA/Sensor)(0xA80)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA80)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA88)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA90)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA98)
@@ -868,52 +770,12 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 
 	{FIRM_DATA_ROI_X0_ADRS, 					DEFAULT_ROI_WIDTH0,			CAMERA_SAVE_MODE_DATA},			// Width0(Memory)(0xAC0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAC8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAD50)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAD8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAE0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAE8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAF0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAF8)
-
-#else
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA00)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA08)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA10)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA18)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA20)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA28)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA30)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA38)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA40)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA48)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA50)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA58)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA60)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA68)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA70)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA78)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA80)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA88)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA90)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xA98)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAA0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAA8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAB0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAB8)
-
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAC0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAC8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAD0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAD8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAE0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAE8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAF0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xAF8)
-	
-#endif // #if defined (MODE_ROI_VERSION2)
 
 
 	//------------------------------------------------------------------------------------------
@@ -941,21 +803,15 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	//------------------------------------------------------------------------------------------
 	// Digital Offset Gain
 	//------------------------------------------------------------------------------------------
-#if 0//@@@1
-	{FPGA_DOG_CTRL_ADRS,						0x00,						CAMERA_SAVE_MODE_REG_REF},		// Offset/Gainイネーブル(0xB80)
-	{FPGA_DOG_OFFSET1_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Offset 1st(0xB88)
-	{FPGA_DOG_GAIN_ADRS, 						0x00,						CAMERA_SAVE_MODE_REG_REF},		// Gain(0xB90)
-	{FPGA_DOG_OFFSET2_ADRS,		 				0x00,						CAMERA_SAVE_MODE_REG_REF},		// Offset 2nd(0xB98)
-#else//@@@1
+	{FPGA_DOG_OFFSET2_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// Offset(0xB80)
+	{FPGA_DOG_GAIN_ADRS, 						0x00,						CAMERA_SAVE_MODE_REG_REF},		// Gain(0xB88)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xB90)
+	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xB98)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBA0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBA8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBB0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBB8)
-#endif//@@@1
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBA0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBA8)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBB0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xBB8)
+
 
 	//------------------------------------------------------------------------------------------
 	// Timing Generator
@@ -968,7 +824,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0xBE8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0xBF8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0xBF8)
-	
+
+
 	//------------------------------------------------------------------------------------------
 	// Bining
 	//------------------------------------------------------------------------------------------
@@ -1085,7 +942,6 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0xF20)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0xD28)
 #endif
-
 
 	//------------------------------------------------------------------------------------------
 	// Reserved

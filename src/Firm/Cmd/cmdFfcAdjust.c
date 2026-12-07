@@ -2132,7 +2132,7 @@ int cmdFfcAdjustBatchWhiteAll (void *str)
 				goto _DONE;
 
 			// FFC有効
-			ffcSetMode (FFC_ENABLE, FFC_ENABLE);
+			ffcSetMode (MODE_ENABLE, MODE_ENABLE);
 		}
 		//--------------------------------------------------------------------------------
 		// Shading Line補正

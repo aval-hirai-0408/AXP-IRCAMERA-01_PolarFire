@@ -56,12 +56,12 @@ int dmaInitialize (void)
 	OUT32 (FPGA_DMA_IRQ_ENABLE_ADRS, FPGA_DMA_IRQ_ENABLE_BIT);
 
 	// FPGA IPU DMAC割り込み有効
-	if ((status = ipuIntEnable (FPGA_IPU_IRQ_MASK_DMAC_BIT)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;;
+	//@@@1if ((status = ipuIntEnable (FPGA_IPU_IRQ_MASK_DMAC_BIT)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;;
 
 	// FPGA IPU Global割り込み有効
-	if ((status = ipuSetGlobalInt (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;;
+	//@@@1if ((status = ipuSetGlobalInt (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;;
 
 	//@@@1
 	//@@@1
@@ -93,7 +93,7 @@ static void dma_InterruptHandler (void *CallBackRef)
 
 	// Common Interrupt Clear
 	//OUT32 (FPGA_IPU_IRQ_STATUS_ADRS, FPGA_IPU_IRQ_STATUS_DMAC_BIT);
-	ipuIntClear (FPGA_IPU_IRQ_STATUS_DMAC_BIT);
+	//@@@1ipuIntClear (FPGA_IPU_IRQ_STATUS_DMAC_BIT);
 }
 
 

@@ -27,7 +27,6 @@
 #define ROI_SENSIOR_ACC_TMG			(1)
 
 
-#if defined (MODE_ROI_VERSION2)
 //**********************************************************************************
 //	ROI Width設定関数(センサレジスタ)
 //----------------------------------------------------------------------------------
@@ -630,7 +629,5 @@ int sensorRoiGetValid (int selector, int selectWH, int *pValid)
 _DONE:
 	return (status);
 }
-
-#endif // #if defined (MODE_ROI_VERSION2)
 
 // eof

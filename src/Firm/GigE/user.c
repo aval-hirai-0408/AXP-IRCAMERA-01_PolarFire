@@ -367,7 +367,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Width取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_XSIZE_ADRS:
+		case CameraWidth:
 			*status = aoiGetWidth ((int*)&value);
 			video_width = value;
 			break;
@@ -375,7 +375,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Height取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_YSIZE_ADRS:
+		case CameraHeight:
 
 			// High Speed Mode
 			#if defined (MODE_FRAMERATE_HIGH_SPEED)
@@ -394,7 +394,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			}
 			#endif // #if defined (MODE_FRAMERATE_HIGH_SPEED)
 
-#if 0	//@@@1
 			// ROIモード取得
 			if ((*status = roiCheckMultiMode ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
 				break;
@@ -409,7 +408,6 @@ u32 get_user_reg (u32 address, u16 *status)
 				video_height = value;
 			}
 			else
-#endif//@@@1
 			{
 				// Height取得
 				*status = aoiGetHeight((int*) &value);
@@ -426,11 +424,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Width Offset取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_XOFFSET_ADRS:
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
-			value = 0;
-			break;
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
+		case CameraOffsetX:
 			*status = aoiGetWidthOffset((int*) &value);
 			video_offs_x = value;
 
@@ -443,12 +437,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Height Offset取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_YOFFSET_ADRS:
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
-			value = 0;
-			break;
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
-
+		case CameraOffsetY:
 			// ROIモード取得
 			if ((*status = roiCheckMultiMode ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
 				break;
@@ -475,8 +464,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// ReverseX取得
 		//----------------------------------------------------------------------------------
-		case FPGA_XFLIP_CTRL_ADRS:
-		case FPGA_XFLIP_CTRL_ADRS_FPGA:
+		case CameraReverseX:
 			*status = aoiGetXflip((int*) &value);
 
 			#if defined (MODE_XFLIP_INVERT)
@@ -574,28 +562,11 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		case RoiHeightDefault:
 			#if defined(AXP_AHS052VIR_01)
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_SPECTRUM_DEFAULTY,	(u32*) &value);
 			value = cmdExecuteStatus ();
 			#else
 			value = IN32 (FIRM_DATA_ROI_DEFAULT_ADRS);
 			#endif
 			break;
-
-#if defined (IF_GIGE)
-		//----------------------------------------------------------------------------------
-		// Padding X取得
-		//----------------------------------------------------------------------------------
-		case FPGA_AOI_XPAD_ADRS:
-			*status = aoiGetPad ((int*)&value, (int*)&value2nd);
-			break;
-
-		//----------------------------------------------------------------------------------
-		// Padding Y取得
-		//----------------------------------------------------------------------------------
-		case FPGA_AOI_YPAD_ADRS:
-			*status = aoiGetPad ((int*)&value2nd, (int*)&value);
-			break;
-#endif // defined (IF_GIGE)
 
 #if defined (MODE_GIGE_10G) && defined (IF_GIGE)
 		//--------------------------------------------------------------------------------
@@ -639,13 +610,10 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// PixelFormat取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_BITWIDTH_ADRS:
+		case CameraPixelFormat:
 			if ((*status = cameraGetBitWidthGigE ((int *)&value)) == AVAL_STATUS_SUCCESS)
 			{
 				video_pixfmt = value;
-//@@@@@@@@@@@@@@@@				
-				//value = video_pixfmt = GVSP_PIX_MONO8;
-//@@@@@@@@@@@@@@@@				
 			}
 			else
 			{
@@ -702,7 +670,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Acquisition Frame Rate取得(Rateバージョン)
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_FRAMERATE_ADRS:	//@@@1
 		case AcquisitionFrameRate:
 	    	*status = acquisitionGetFrameRate(&dblValue);
 			value = (unsigned int)(dblValue * 100);
@@ -794,7 +761,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		// ExposureMode取得
 		//----------------------------------------------------------------------------------
 		case GENICAM_ACQUISITION_EXPOSURE_MODE_ADRS:
-			//@@@1*status = acquisitionGetExposureMode ((int*) &value);
+			*status = acquisitionGetExposureMode ((int*) &value);
 			value = 0;
 			break;
 
@@ -1192,7 +1159,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DeviceVendoroWriteCmd取得
 		//----------------------------------------------------------------------------------
 		case DeviceVendoroWriteCmd:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_CAMERA_VENDOR,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1200,7 +1166,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DeviceModelWriteCmd取得
 		//----------------------------------------------------------------------------------
 		case DeviceModelWriteCmd:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_CAMERA_MODEL,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1208,7 +1173,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DeviceManufacturerInfoWriteCmd取得
 		//----------------------------------------------------------------------------------
 		case DeviceManufacturerInfoWriteCmd:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_CAMERA_MANUFACTURE,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1392,26 +1356,20 @@ u32 get_user_reg (u32 address, u16 *status)
 		// User Load取得
 		//----------------------------------------------------------------------------------
 		case UserSetLoad:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_USERSET_LOAD, (u32*) &value);
 			value = cmdExecuteStatus ();
-			//@@@1LUTFormat_Selector = LUT_FORMAT_FLASH;
-			//@@@1Flash_UserSetLoad = !value;
 			break;
 
 		//----------------------------------------------------------------------------------
 		// User Save取得
 		//----------------------------------------------------------------------------------
 		case UserSetSave:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_USERSET_SAVE, (u32*) &value);
 			value = cmdExecuteStatus ();
-			//@@@1Flash_UserSetSave = !value;
 			break;
 
 		//----------------------------------------------------------------------------------
 		// User Factory取得
 		//----------------------------------------------------------------------------------
 		case UserSetFactory:
-			//*status = (u32) isExecuteCommandDone((u32) 1, 0x15, (u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1564,7 +1522,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		 // DefectivePixelCorrectionLoad取得
 		 //--------------------------------------------------------------------------------
 		 case DefectivePixelCorrectionLoad:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_DPC_LOAD,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1572,7 +1529,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DefectivePixelCorrectionLoadAdmin取得
 		//--------------------------------------------------------------------------------
 		case DefectivePixelCorrectionLoadAdmin:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_DPC_LOAD_ADMIN,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1594,7 +1550,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DefectivePixelCorrectionAdjustment取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCorrectionAdjustment:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC2_FACTORY,(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1602,7 +1557,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DefectivePixelCorrectionDetection取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCorrectionDetection:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC3_FACTORY,(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1628,8 +1582,12 @@ u32 get_user_reg (u32 address, u16 *status)
 			}
 			else
 			{
-				value = IN32(FIRM_DATA_DPC_NUM_ADRS);
+				if ((*status = dpcGetDefectionCount ((int *)&value)) != AVAL_STATUS_SUCCESS)
+					break;
 			}
+		
+			if ((*status = dpcGetDefectionCount ((int *)&value)) != AVAL_STATUS_SUCCESS)
+                break;
 
 			#endif // #if defined (MODE_DPC_GRID_UPDATE)
 
@@ -1663,7 +1621,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			if( DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_X;
 			else
-				//*status = executeCommandDPCEdit(DefectPixel_Index,FIRM_CMD_DPC_GET_GRID,(u32*)&value,(u32*)&value2nd);
 				value = cmdExecuteStatus ();
 
 			break;
@@ -1675,7 +1632,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			if( DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_Y;
 			else
-				//*status = executeCommandDPCEdit(DefectPixel_Index,FIRM_CMD_DPC_GET_GRID,(u32*)&value2nd,(u32*)&value);
 				value = cmdExecuteStatus ();
 
 			break;
@@ -1684,7 +1640,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction画素追加取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelApply:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC_ADD_GRID,(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1692,7 +1647,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction画素削除取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelRemove:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC_DEL_GRID,(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1700,7 +1654,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction画素全てをクリア取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelReset:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC_CLR_GRID,(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1708,7 +1661,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Save工場出荷設定取得
 		//----------------------------------------------------------------------------------
 		 case DefectivePixelCorrectionSave:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_DPC_SAVE_FACTORY,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1716,7 +1668,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Save工場出荷設定取得
 		//----------------------------------------------------------------------------------
 		 case DefectivePixelCorrectionSaveAdmin:
-			//*status = (u32)isExecuteCommandDone((u32)1,FIRM_CMD_DPC_SAVE_ADMIN,(u32*)&value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1724,7 +1675,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction工場出荷設定取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCorrectionFactory:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC_DEFAULT,	(u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -1813,7 +1763,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DefectivePixelCorrectionAdjustUpdate取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCorrectionAdjustUpdate:
-			//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_DPC_ADJUST_UPDATE, (u32*) &value);
 			value = cmdExecuteStatus ();
 			break;
 
@@ -2229,13 +2178,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			*status = digitalGetGainX (&fltValue);
 			fltValue += 0.05;	// 四捨五入（小数点第１位まで有効）
 			value = (int)(fltValue * DEVICE_GAINX_UNIT);
-			break;
-
-		//--------------------------------------------------------------------------------
-		// BlackLevel Offset1取得
-		//--------------------------------------------------------------------------------
-		case FPGA_DOG_OFFSET1_ADRS:
-			*status = digitalGetOffset1 ((int*)&value);
 			break;
 
 		//--------------------------------------------------------------------------------
@@ -4040,7 +3982,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Width設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_XSIZE_ADRS:
+		case CameraWidth:
 			if (IN32(FIRM_DATA_CPU1_BOOT_FLAG) != 0)
 				*status = aoiSetWidth((int) value);
 
@@ -4058,7 +4000,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Height設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_YSIZE_ADRS:
+		case CameraHeight:
 		
 			//--------------------------------------------------------------------------------
 			// High Speed Mode
@@ -4156,7 +4098,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// OffsetX設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_XOFFSET_ADRS:
+		case CameraOffsetX:
 			if (IN32(FIRM_DATA_CPU1_BOOT_FLAG) != 0)
 				*status = aoiSetWidthOffset((int)value);
 
@@ -4172,7 +4114,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// OffsetY設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_YOFFSET_ADRS:
+		case CameraOffsetY:
 
 			// ROIモード取得
 			if ((*status = roiCheckMultiMode ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
@@ -4206,7 +4148,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// ReverseX設定
 		//--------------------------------------------------------------------------------
-		case FPGA_XFLIP_CTRL_ADRS_FPGA:
+		case CameraReverseX:
 
 		#if defined (MODE_XFLIP_INVERT)
 			if (value == XFLIP_ENABLE)
@@ -4214,10 +4156,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			else
 				value = XFLIP_ENABLE;
 		#endif
-
-			// X Flip Command
-			//value2nd = executeCommand(FIRM_CMD_SENSOR_XFLIP, CPU_CMD_SYNC_ON, (u32*) &value, 1);
-			//*status = value2nd;
 			*status = aoiSetXflip (value);
 			break;
 
@@ -4700,22 +4638,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 	
 #endif // #if defined (MODE_SPECTRUM)
 
-		//--------------------------------------------------------------------------------
-		// PaddingX設定
-		//--------------------------------------------------------------------------------
-		case FPGA_AOI_XPAD_ADRS:
-			*status = aoiGetPad((int*) &value2nd, (int*) &value3rd);
-			aoiSetPad((int) value, (int) value3rd);
-			break;
-
-		//--------------------------------------------------------------------------------
-		// PaddingY設定
-		//--------------------------------------------------------------------------------
-		case FPGA_AOI_YPAD_ADRS:
-			*status = aoiGetPad((int*) &value2nd, (int*) &value3rd);
-			aoiSetPad((int) value2nd, (int) value);
-			break;
-
 		
 #if defined (MODE_GIGE_10G) && defined (IF_GIGE)
 		//--------------------------------------------------------------------------------
@@ -4800,35 +4722,27 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// PixelFormat設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_BITWIDTH_ADRS:
-			//@@@1
-			//@@@1break;
-			//@@@1
+		case CameraPixelFormat:
 			switch (value)
 			{
 				case GVSP_PIX_MONO14:
 					video_pixfmt = value;
-					value2nd = FPGA_AOI_BITWIDTH_14BIT;
 					intValue = 14;
 					break;
 				case GVSP_PIX_MONO12:
 					video_pixfmt = value;
-					value2nd = FPGA_AOI_BITWIDTH_12BIT;
 					intValue = 12;
 					break;
 				case GVSP_PIX_MONO10:
 					video_pixfmt = value;
-					value2nd = FPGA_AOI_BITWIDTH_10BIT;
 					intValue = 10;
 					break;
 				case GVSP_PIX_MONO8:
 					video_pixfmt = value;
 					intValue = 8;
-					value2nd = FPGA_AOI_BITWIDTH_8BIT;
 					break;
 				default:
 					*status = GEV_STATUS_INVALID_PARAMETER;
-					value2nd = PIXEL_8BIT;
 					break;
 			}
 
@@ -4933,7 +4847,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Acquisition Frame Rate設定(Rateバージョン)設定
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_FRAMERATE_ADRS:	//@@@1
 		case AcquisitionFrameRate:
 			dblValue = (double)value / 100;
 	    	*status = acquisitionSetFrameRate(dblValue);
@@ -6983,13 +6896,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
-		// BlackLevel1設定
-		//--------------------------------------------------------------------------------
-		case FPGA_DOG_OFFSET1_ADRS:
-			*status = digitalSetOffset1((int) value);
-			break;
-
-		//--------------------------------------------------------------------------------
 		// BlackLevel2設定
 		//--------------------------------------------------------------------------------
 		case FPGA_DOG_OFFSET2_ADRS:
@@ -8070,7 +7976,8 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// Sensor Target Temperature設定
 		//--------------------------------------------------------------------------------
 		case FPGA_PELTIER_TARGET_ADRS:
-			#if defined (MODE_PELTIER_CTRL)
+			//#if defined (MODE_PELTIER_CTRL)
+			#if 0
 			value2nd = 0;
 			*status = peltierGetMode ((int *)&value2nd);
 
@@ -8086,7 +7993,8 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			if ((*status = peltierSetTarget(dblValue)) != AVAL_STATUS_SUCCESS)
 				break;
 
-			#if defined (MODE_PELTIER_CTRL)
+			//#if defined (MODE_PELTIER_CTRL)
+			#if 0
 			if (value2nd == 1)
 			{
 				// Peltier Enable Delay
@@ -8992,11 +8900,11 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 
 
 	#if defined (IF_GIGE)
-	if( address == FPGA_AOI_BITWIDTH_ADRS
-	||  address == FPGA_AOI_XSIZE_ADRS
-	||  address == FPGA_AOI_YSIZE_ADRS
-	||  address == FPGA_AOI_XOFFSET_ADRS
-	||  address == FPGA_AOI_YOFFSET_ADRS
+	if( address == CameraPixelFormat
+	||  address == CameraWidth
+	||  address == CameraHeight
+	||  address == CameraOffsetX
+	||  address == CameraOffsetY
 	||  address == RoiHeightSize
 	||  address == RoiHeightOffset
 	||  address == RoiHeightValid
@@ -9415,13 +9323,13 @@ void user_init(u32* status)
 
 
     aoiGetWidthOffset((int*)&value2nd);
-    set_user_reg(FPGA_AOI_XOFFSET_ADRS,value2nd,(u16*)status);
+    set_user_reg(CameraOffsetX,value2nd,(u16*)status);
 
     aoiGetHeightOffset((int*)&value2nd);
-    set_user_reg(FPGA_AOI_YOFFSET_ADRS,value2nd,(u16*)status);
+    set_user_reg(CameraOffsetY,value2nd,(u16*)status);
 
     aoiGetWidth((int*)&value2nd);
-    set_user_reg(FPGA_AOI_XSIZE_ADRS,value2nd,(u16*)status);
+    set_user_reg(CameraWidth,value2nd,(u16*)status);
 
     aoiGetHeight((int*)&value2nd);
 
@@ -9435,7 +9343,7 @@ void user_init(u32* status)
     }
 	#endif // #if defined (MODE_FRAMERATE_HIGH_SPEED)
 
-    set_user_reg(FPGA_AOI_YSIZE_ADRS,value2nd,(u16*)status);
+    set_user_reg(CameraHeight,value2nd,(u16*)status);
 
 	// PixelFormat
 	if ((*status = cameraGetBitWidthGigE ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
@@ -9444,7 +9352,7 @@ void user_init(u32* status)
 		value2nd = GVSP_PIX_MONO12;
 	}
 	
-	set_user_reg(FPGA_AOI_BITWIDTH_ADRS,value2nd,(u16*)status);
+	set_user_reg(CameraPixelFormat,value2nd,(u16*)status);
 
     /*
     video_width      = CAMERA_WIDTH_MAX; //620;
@@ -9516,7 +9424,6 @@ void user_init(u32* status)
 	Flash_UserSetSave = 0;
 	Flash_UserSetDefault = CAMERA_SAVE_USER_NUM;
 
-//#if !defined(AXP_ABA001FIR_01) && !defined(AXP_ABA003FIR_01)
 #if defined (MODE_GENICAM_COUNTER)
 	// --  Global Counter variables -------------
 	Counter_CounterSelector = IN32(GENICAM_COUNTER_SELECT_ADRS);
@@ -10001,15 +9908,14 @@ void user_init(u32* status)
 		}
 #endif
 
+		//---------------------------------------------------------------
 		//
 		// Initiates the Network configuration if enable on DIPSW 2.
-		//---------------------------------------------------------------
-#if !defined(AXP_ABA001FIR_01) && !defined(AXP_ABA003FIR_01)
+		//
 		if ((g_dipsw & 0x1) || (g_dipsw & 0x2))
 		{
 			user_network_init((u32*) &status);
 		}
-#endif
 
 	//---------------------------------------------------------------
 	//

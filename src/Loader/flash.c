@@ -34,7 +34,7 @@
 
 // Flash Device Winbond
 #define QSPI_FLASH_READ_ID_MANUFACTURE_W25Q	(0xEF)
-#define QSPI_FLASH_READ_ID_DEVICE_W25Q		(0x20)
+#define QSPI_FLASH_READ_ID_DEVICE_W25Q		(0x40)
 
 
 //----------------------------------------------------------------------------------

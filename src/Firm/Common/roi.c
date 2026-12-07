@@ -19,13 +19,6 @@
 #endif
 
 
-#if defined (MODE_ROI_VERSION2)
-//----------------------------------------------------------------------------------
-// defined
-//----------------------------------------------------------------------------------
-#define ROI_SET_END_TIMEOUT			(5000)
-
-
 //----------------------------------------------------------------------------------
 // globals
 //----------------------------------------------------------------------------------
@@ -89,10 +82,8 @@ int roiGetSelector (int *pSelector)
 _DONE:
 	return (status);
 }
-#endif // #defined (MODE_ROI_VERSION2)
 
 
-#if defined (MODE_ROI_VERSION2)
 //**********************************************************************************
 // ROI初期化設定
 //----------------------------------------------------------------------------------
@@ -166,10 +157,6 @@ int roiInitialize (void)
 		goto _DONE;
 	}
 
-	// 設定通知
-	if ((gRoiStatus = roiSetEnd ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	//--------------------------------------------------------------------------------
 	// Spectrum Offset
 	//--------------------------------------------------------------------------------
@@ -241,121 +228,6 @@ int roiInitialize (void)
 	if ((status = bgfSetBandGainIndex()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #endif
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// ROI 設定完了通知
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		-
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int roiSetEnd (void)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data32, errStatus;
-	int i;
-
-//@@@1
-	goto _DONE;
-//@@@1
-	
-	// 設定完了通知
-	OUT32 (FPGA_ROI_SET_END_ADRS, FPGA_ROI_SET_END_BIT);
-
-	for (i=0; i<ROI_SET_END_TIMEOUT; i++)
-	{
-		data32 = IN32 (FPGA_ROI_CUL_END_ADRS);
-		if (data32 & FPGA_ROI_CUL_END_BIT)
-			break;
-
-		msDelay (1);
-	}
-
-	// Check Timeout
-	if (i >= ROI_SET_END_TIMEOUT)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Set End Timeout Error.\n");
-		goto _DONE;
-	}
-
-	// エラーCheck
-	if ((status = roiGetErrStatus (&errStatus)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// エラーあり?
-	if (errStatus != 0)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Error = 0x%x\n", errStatus);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-// ROI エラー取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pStat				：エラー情報を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int roiGetErrStatus (unsigned int *pStat)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data32;
-	unsigned int vol, vop, hop;
-
-	// Check pStat Parameter
-	if (pStat == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Check Error pStat NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// エラー取得
-	data32 = IN32 (FPGA_ROI_CAMERA_ERROR_ADRS);
-
-	// VOL取得
-	vol = FPGA_ROI_CAMERA_ERROR_GET_VOL (data32);
-	if (vol != 0)
-	{
-		sprintf (gLogMsgBuff, "ROI Vertical OverLapping Error. Error = 0x%x\n", vol);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-	}
-
-	// VOP取得
-	vop = FPGA_ROI_CAMERA_ERROR_GET_VOP (data32);
-	if (vop != 0)
-	{
-		sprintf (gLogMsgBuff, "ROI Vertical Out of Active Pixel. Error = 0x%x\n", vop);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-	}
-
-	// HOP取得
-	hop = FPGA_ROI_CAMERA_ERROR_GET_HOP (data32);
-	if (hop != 0)
-	{
-		sprintf (gLogMsgBuff, "ROI Horizontal Out of Active Pixel. Error = 0x%x\n", hop);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-	}
-
-	// エラー情報格納
-	*pStat = data32;
 
 _DONE:
 	return (status);
@@ -550,20 +422,9 @@ int aoiSetWidth (int size)
 #endif
 	int binningNum;
 
-	//@@@1
-	OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, size);
-	//OUT32(FPGA_CXP_S0_DSIZE_ADRS, (size*8/32));
-	OUT32(FPGA_CXP_S0_DSIZE_ADRS, (size/4));
+	//@@@1OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, size);
+	//@@@1OUT32(FPGA_CXP_S0_DSIZE_ADRS, (size/4));
 	
-#if 0   //@@@1
-	rOffset = IN32(FPGA_CXP_TEST_PATTERN_WIDTH_HEIGHT_ADRS);
-	rOffset &= 0xffff0000;
-	rOffset |= size;
-	OUT32(FPGA_CXP_TEST_PATTERN_WIDTH_HEIGHT_ADRS, rOffset);
-#endif//@@@1
-	goto _DONE;
-	//@@@1
-
 	// Width Min取得
 	widthMinSize = WidthMin();
 
@@ -943,13 +804,6 @@ int roiSetWidthMain (int offset, int size)
 	if ((status = memRoiSetCameraWidth (selector, fpgaOffset, fpgaSize, 1)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	// 登録設定
-	if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
-	{
-		settingError = 1;
-		goto _DONE;
-	}
-
 _DONE:
 	if ((status != AVAL_STATUS_SUCCESS) && (settingError == 1))
 	{
@@ -958,9 +812,6 @@ _DONE:
 
 		// Memory Camera Width
 		memRoiSetCameraWidth (0, rOffsetMem, rSizeMem, 1);
-
-		// 設定
-		roiSetEnd();
 
 		// Sensor Width
 		//sensorRoiSetWidth (0, rOffsetSensor, rSizeSensor);
@@ -1006,20 +857,12 @@ int aoiSetHeight (int size)
 	double frameRateSave;
 	double frameRateMax, frameRateMin;
 #endif
+	unsigned int totalSize;
+	unsigned int ffcSize, wMax;
 
-//@@@1
-	OUT32 (FPGA_CXP_S0_YSIZE_OFFSET_ADRS, size);
+
+	//@@@1OUT32 (FPGA_CXP_S0_YSIZE_OFFSET_ADRS, size);
 	
-#if 0//@@1
-	rOffset = IN32(FPGA_CXP_TEST_PATTERN_WIDTH_HEIGHT_ADRS);
-	rOffset &= 0xffff;
-	rOffset |= (size << 16);
-	OUT32(FPGA_CXP_TEST_PATTERN_WIDTH_HEIGHT_ADRS, rOffset);
-#endif //@@@1
-
-	goto _DONE;
-//@@@1
-
 	// Start Status
 	acquisitionGetStartFlag (&startMode);
 
@@ -1175,6 +1018,29 @@ int aoiSetHeight (int size)
 	}
 #endif
 
+	// Total Height Size取得
+	if ((status = fpgaRoiGetCameraHeightTotalSize (&totalSize)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Set FFC DMA Size
+#if defined (MODE_FFC)
+	// Width Max
+	if ((status = roiGetAreaWidthMax (&wMax)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// 0.99999は桁上げ
+	ffcSize = (unsigned int)((double)((wMax * 3)/512) + 0.99999);
+	ffcSize *= 512;
+	
+	DEBUG_PRINT_FORCE("FFC DMA Size = 0x%x\n", ffcSize);
+	
+	OUT32 (FPGA_FFC_DMA_SIZE_ADRS, ffcSize);
+#endif
+
+	// Set DPC DMA Size
+#if defined (MODE_DPC)
+	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, (totalSize * DPC_WIDTH_DATA_ALIGH));
+#endif
 
 #if defined (MODE_FRAMERATE_HIGH_SPEED)
 	if (hsMode == MODE_ENABLE)
@@ -1279,7 +1145,6 @@ int aoiGetHeight (int *pSize)
 	*pSize = IN32 (FPGA_CXP_S0_YSIZE_OFFSET_ADRS) & 0xffff;
 	goto _DONE;
 //@@@1
-	
 
 	// Check pSize Parameter
 	if (pSize == NULL)
@@ -1666,11 +1531,6 @@ _NEXT:
 	//--------------------------------------------------------------------------------
 	// センサ側の設定
 	//--------------------------------------------------------------------------------
-
-	// ROI Set
-	if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	for (i=0; i<ROI_SELECTOR_COUNT; i++)
 	{
 		// Sensor Height取得(FPGAのレジスタ側)
@@ -1847,9 +1707,6 @@ _DONE:
 
 			fpgaRoiSetCameraHeight (selector2, rFpgaOffset[selector2], rFpgaSize[selector2], rFpgaValid[selector2]);
 		}
-
-		// 設定
-		roiSetEnd();
 
 		// Memory Camera Height
 		for (selector2=0; selector2<entryCountSave; selector2++)
@@ -2893,12 +2750,6 @@ int roiSetAreaSize (int mode)
 		goto _DONE;
 	
 	//--------------------------------------------------------------------------------
-	// ROI Set
-	//--------------------------------------------------------------------------------
-	if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//--------------------------------------------------------------------------------
 	// Set Data
 	//--------------------------------------------------------------------------------
 	OUT32 (FIRM_DATA_ROI_AREA_SIZE_ADRS, mode);
@@ -3255,12 +3106,6 @@ int roiRestoreAreaSize (void)
 		goto _DONE;
 
 	//--------------------------------------------------------------------------------
-	// ROI Set
-	//--------------------------------------------------------------------------------
-	if ((status = roiSetEnd()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//--------------------------------------------------------------------------------
 	// Save/Restore Flag Clear
 	//--------------------------------------------------------------------------------
 	OUT32 (FIRM_DATA_ROI_SAVE_RESTORE_ADRS, 0);
@@ -3290,10 +3135,6 @@ int roiSetDmaFull (void)
 	if ((status = roiSetAreaSize (ROI_AREA_MODE_DMA_SIZE)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	// Adjust Mode
-	if ((status = roiSetAdjustMode (ROI_MODE_ADJUST)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 _DONE:
 	return (status);
 }
@@ -3318,10 +3159,6 @@ int roiSetDmaResutore (void)
 
 	// ROI Default Size
 	if ((status = roiSetAreaSize (ROI_AREA_MODE_DEFAULT_SIZE)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Adjust Mode
-	if ((status = roiSetAdjustMode (ROI_MODE_NORMAL)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 _DONE:
@@ -3453,79 +3290,6 @@ _DONE:
 	return (status);
 }
 
-
-//**********************************************************************************
-// ROI Set Adjust Mode
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		mode				：Adjust Mode(0:Normal / 1:Adjust)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int roiSetAdjustMode (int mode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int startMode = 0;
-
-	// Check mode Parameter
-	if ((mode != ROI_MODE_NORMAL) && (mode != ROI_MODE_ADJUST))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "ROI Set Adjust Mode(%d) Parameter Error.(Default:%d / Full Size:%d)\n", mode, ROI_MODE_NORMAL, ROI_MODE_ADJUST);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Start Status
-	acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Adjust Mode設定
-	OUT32 (FPGA_ROI_CAL_MODE_ADRS, mode);
-
-	// Set End
-	if ((status = roiSetEnd ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-_DONE:
-	if (startMode != 0)
-		acquisitionStart ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// ROI Get Area Mode
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pMode				：Adjust Modeを格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int roiGetAdjustMode (int *pMode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-
-	// Check pMode Parameter
-	if (pMode == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Get Adjust Mode pMode NULL Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// 取得
-	*pMode = IN32 (FPGA_ROI_CAL_MODE_ADRS);
-
-_DONE:
-	return (status);
-}
 
 
 //**********************************************************************************
@@ -3786,6 +3550,5 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 _DONE:
 	return (status);
 }
-#endif // #if defined (MODE_ROI_VERSION2)
 
 // eof

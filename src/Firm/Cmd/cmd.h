@@ -104,12 +104,6 @@ int cmdAoiTpInc (void *str);
 int cmdAoiTpIncHelp (void *str);
 int cmdAoiTpPosition (void *str);
 int cmdAoiTpPositionHelp (void *str);
-int cmdSensorTpMode (void *str);
-int cmdSensorTpModeHelp (void *str);
-int cmdSensorTpInc (void *str);
-int cmdSensorTpIncHelp (void *str);
-int cmdSensorTpData (void *str);
-int cmdSensorTpDataHelp (void *str);
 int cmdAoiXflip (void *str);
 int cmdAoiXflipHelp (void *str);
 int cmdAoiYflip (void *str);
@@ -289,8 +283,6 @@ int cmdDigitalGainX (void *str);
 int cmdDigitalGainXHelp (void *str);
 int cmdDigitalOffset (void *str);
 int cmdDigitalOffsetHelp (void *str);
-int cmdDigitalOffset1 (void *str);
-int cmdDigitalOffset1Help (void *str);
 
 // cmdDigitalIoControl.c
 int digitaiIoStatusAll (void);
@@ -810,8 +802,6 @@ int cmdTimerActivationHelp (void *str);
 
 // cmdUart.c
 int cmdDiagUart (void *str);
-int cmdBaudRate (void *str);
-int cmdBaudRateHelp (void *str);
 
 // cmdUpdate.c
 int cmdFirmUpdateAll (void *str);

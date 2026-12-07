@@ -35,16 +35,17 @@ extern unsigned int *pImageFfcSave[];			// FFCデータ保存用
 //	[ INPUT ]
 //		flashAdrs			：FFC Flashアドレス
 //		memAdrs				：FFCメモリアドレス
+//		size				：FFC Size
 //		mode				：0=無効/0x01=オフセット有効/0x10=ゲイン有効
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int ffcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode)
+int ffcInitialize (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode)
 {
 	int status = AVAL_STATUS_SUCCESS;
 
-	status = ffcInitializeMain (flashAdrs, memAdrs,  mode, FFC_USER);
+	status = ffcInitializeMain (flashAdrs, memAdrs, size, mode, FFC_USER);
 	
 	return (status);
 }
@@ -56,16 +57,17 @@ int ffcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode)
 //	[ INPUT ]
 //		flashAdrs			：FFC Flashアドレス
 //		memAdrs				：FFCメモリアドレス
+//		size				：FFC Size
 //		mode				：0=無効/0x01=オフセット有効/0x10=ゲイン有効
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int ffcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode)
+int ffcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode)
 {
 	int status = AVAL_STATUS_SUCCESS;
 
-	status = ffcInitializeMain (flashAdrs, memAdrs, mode, FFC_ADMIN);
+	status = ffcInitializeMain (flashAdrs, memAdrs, size, mode, FFC_ADMIN);
 	
 	return (status);
 }
@@ -77,13 +79,14 @@ int ffcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode)
 //	[ INPUT ]
 //		flashAdrs			：FFC Flashアドレス
 //		memAdrs				：FFCメモリアドレス
+//		size				：FFC Size
 //		mode				：0=無効/0x01=オフセット有効/0x10=ゲイン有効
-//		userMode			：0=User/1=Admin
+//		size			：0=User/1=Admin
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int ffcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, int userMode)
+int ffcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode, int userMode)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	int ffcNum;
@@ -169,7 +172,7 @@ _RETRY:
 		ffcSetAdjustParamZero();
 		
 		// FFCパラメータ初期化 & Disable
-		ffcRegInit (0, FFC_DATA_SIZE, mode, FPGA_FFC_CTRL_SELECT_FIRST);
+		ffcRegInit (0, size, mode, FPGA_FFC_CTRL_SELECT_FIRST);
 	}
 	else
 	{
@@ -192,7 +195,7 @@ _RETRY:
 			ffcToMemoryAdmin (flashAdrs, memAdrs, FFC_DATA_SIZE);
 
 		// FFCパラメータ初期化 & Enable
-		ffcRegInit (memAdrs, FFC_DATA_SIZE, mode, FPGA_FFC_CTRL_SELECT_FIRST);
+		ffcRegInit (memAdrs, size, mode, FPGA_FFC_CTRL_SELECT_FIRST);
 
 		if (userMode == FFC_USER)
 		{
@@ -248,7 +251,7 @@ _DONE:
 //		size				：FFCメモリサイズ
 //		dmaWait				：FFC DMA設定
 //		mode				：0=無効/0x01=オフセットEnable/0x10=ゲイン有効
-//		select				：0=1次補正/1=2次補正/2=Shading補正
+//		select				：0=1次補正/1=2次補正/2=Shading補正(未使用)
 //	[ OUTPUT ]
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
@@ -256,27 +259,16 @@ _DONE:
 int ffcRegInit (unsigned int adrs, unsigned int size, int mode, int select)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int selectBit;
 
 	// Address設定
 	OUT32 (FPGA_FFC_DMA_ADRS, adrs);
 
-	// Check select Parameter
-	if ((select < FPGA_FFC_CTRL_SELECT_MIN) || (select > FPGA_FFC_CTRL_SELECT_MAX))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Reg Init select(%d) Parameter Error.(Min:%d / Max:%d)\n", select, FPGA_FFC_CTRL_SELECT_MIN, FPGA_FFC_CTRL_SELECT_MAX);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Set Bit
-	selectBit = select << FPGA_FFC_CTRL_SELECT_SHIFT;
+	// FFC Size
+	OUT32 (FPGA_FFC_DMA_SIZE_ADRS, size);
 
 	// FFC Enable
-	OUT32 (FPGA_FFC_CTRL_ADRS, 0);						// OFF
-	OUT32 (FPGA_FFC_CTRL_ADRS, selectBit);				// Select
-	OUT32 (FPGA_FFC_CTRL_ADRS, (selectBit | mode));		// Select & ON
+	//@@@1OUT32 (FPGA_FFC_CTRL_ADRS, 0);	// OFF
+	OUT32 (FPGA_FFC_CTRL_ADRS, mode);		// ON
 
 _DONE:
 	return (status);
@@ -473,7 +465,7 @@ int ffcSetAdjustParam (void)
 int ffcRegInitIntMem (int ffcNo, int mode)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int memAdrs;
+	unsigned int memAdrs, size;
 	unsigned int extMemAdrs, intMemAdrs;
 	
 	//------------------------------------------------------------
@@ -496,11 +488,15 @@ int ffcRegInitIntMem (int ffcNo, int mode)
 	if ((status = ffcGetMemAdrs (ffcNo, FFC_MEMORY_EXT, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	// FFC Size取得
+	if ((status = ffcGetMemSize (ffcNo, &size)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	// キャッシュFlash
 	cacheFlush ();
 
 	// FFCパラメータ初期化 & Enable
-	ffcRegInit (memAdrs, FFC_DATA_SIZE, mode, FPGA_FFC_CTRL_SELECT_FIRST);
+	ffcRegInit (memAdrs, size, mode, FPGA_FFC_CTRL_SELECT_FIRST);
 
 _DONE:
 	return (status);
@@ -524,19 +520,19 @@ int ffcSetMode (int offsetMode, int gainMode)
 	int startMode = 0;
 
 	// Check offsetMode Parameter
-	if ((offsetMode != FFC_ENABLE) && (offsetMode != FFC_DISABLE))
+	if ((offsetMode != MODE_ENABLE) && (offsetMode != MODE_DISABLE))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Offset mode[%d] Parameter Error.(Disable:%d / Enable:%d)\n", offsetMode, FFC_DISABLE, FFC_ENABLE);
+		sprintf (gLogMsgBuff, "FFC Offset mode[%d] Parameter Error.(Disable:%d / Enable:%d)\n", offsetMode, MODE_DISABLE, MODE_ENABLE);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
 	// Check gainMode Parameter
-	if ((gainMode != FFC_ENABLE) && (gainMode != FFC_DISABLE))
+	if ((gainMode != MODE_ENABLE) && (gainMode != MODE_DISABLE))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Gain mode[%d] Parameter Error.(Disable:%d / Enable:%d)\n", gainMode, FFC_DISABLE, FFC_ENABLE);
+		sprintf (gLogMsgBuff, "FFC Gain mode[%d] Parameter Error.(Disable:%d / Enable:%d)\n", gainMode, MODE_DISABLE, MODE_ENABLE);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -552,15 +548,15 @@ int ffcSetMode (int offsetMode, int gainMode)
 	data = IN32 (FPGA_FFC_CTRL_ADRS);
 
 	// Set Offset
-	if (offsetMode == FFC_ENABLE)
+	if (offsetMode == MODE_ENABLE)
 		data |= FPGA_FFC_CTRL_OFFSET_ENABLE_BIT;
-	else if (offsetMode == FFC_DISABLE)
+	else if (offsetMode == MODE_DISABLE)
 		data &= ~FPGA_FFC_CTRL_OFFSET_ENABLE_BIT;
 
 	// Set Gain
-	if (gainMode == FFC_ENABLE)
+	if (gainMode == MODE_ENABLE)
 		data |= FPGA_FFC_CTRL_GAIN_ENABLE_BIT;
-	else if (gainMode == FFC_DISABLE)
+	else if (gainMode == MODE_DISABLE)
 		data &= ~FPGA_FFC_CTRL_GAIN_ENABLE_BIT;
 
 	// FFC Enable
@@ -610,15 +606,15 @@ int ffcGetMode (int *pOffsetMode, int *pGainMode)
 
 	// Get Offset Mode
 	if (data & FPGA_FFC_CTRL_OFFSET_ENABLE_BIT)
-		*pOffsetMode = FFC_ENABLE;
+		*pOffsetMode = MODE_ENABLE;
 	else
-		*pOffsetMode = FFC_DISABLE;
+		*pOffsetMode = MODE_DISABLE;
 
 	// Get Gain Mode
 	if (data & FPGA_FFC_CTRL_GAIN_ENABLE_BIT)
-		*pGainMode = FFC_ENABLE;
+		*pGainMode = MODE_ENABLE;
 	else
-		*pGainMode = FFC_DISABLE;
+		*pGainMode = MODE_DISABLE;
 
 _DONE:
 	return (status);
@@ -705,10 +701,6 @@ int ffcLoadMain (int ffcNum, int userMode)
 #endif
 	int corMode;
 
-	// デジタルオフセット1取得
-	if ((status = digitalGetOffset1 (&offset1)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	// デジタルオフセット2取得
 	if ((status = digitalGetOffset (&offset2)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -732,7 +724,6 @@ int ffcLoadMain (int ffcNum, int userMode)
 		{
 			if ((status = ffcLoad (ffcNum)) != AVAL_STATUS_SUCCESS)
 			{
-				digitalSetOffset1 (0);
 				digitalSetOffset (0);
 				goto _DONE;
 			}
@@ -741,7 +732,6 @@ int ffcLoadMain (int ffcNum, int userMode)
 		{
 			if ((status = ffcLoadAdmin (ffcNum)) != AVAL_STATUS_SUCCESS)
 			{
-				digitalSetOffset1 (0);
 				digitalSetOffset (0);
 				goto _DONE;
 			}
@@ -756,16 +746,11 @@ int ffcLoadMain (int ffcNum, int userMode)
 	{
 		if ((status = ffcLoadSadingLine (ffcNum)) != AVAL_STATUS_SUCCESS)
 		{
-			digitalSetOffset1 (0);
 			digitalSetOffset (0);
 			goto _DONE;
 		}
 	}
 #endif
-
-	// デジタルオフセット1設定
-	if ((status = digitalSetOffset1 (offset1)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
 
 	// デジタルオフセット2設定
 	if ((status = digitalSetOffset (offset2)) != AVAL_STATUS_SUCCESS)
@@ -817,7 +802,7 @@ _DONE:
 int ffcLoad (int ffcNum)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int memAdrs, flashAdrs;
+	unsigned int memAdrs, flashAdrs, size;
 	int startFlag = 0;
 
 	// Check ffcNum Parameter
@@ -840,12 +825,15 @@ int ffcLoad (int ffcNum)
 	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	// FFC Size取得
+	if ((status = ffcGetMemSize (ffcNum, &size)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 	// FFC Flashアドレス取得
 	if ((status = ffcGetFlashAdrs (ffcNum, &flashAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// FFC初期化
-	if ((status = ffcInitialize (flashAdrs, memAdrs, (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT))) != AVAL_STATUS_SUCCESS)
+	if ((status = ffcInitialize (flashAdrs, memAdrs, size, (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT))) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 _DONE:
@@ -868,7 +856,7 @@ _DONE:
 int ffcLoadAdmin (int ffcNum)
 {
 	int status;
-	unsigned int memAdrs, flashAdrs;
+	unsigned int memAdrs, flashAdrs, size;
 	int min, max;
 	int startFlag = 0;
 
@@ -891,12 +879,16 @@ int ffcLoadAdmin (int ffcNum)
 	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	// FFC Size取得
+	if ((status = ffcGetMemSize (ffcNum, &size)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	// FFC Flashアドレス取得
 	if ((status = ffcGetFlashAdrsAdmin (ffcNum, &flashAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// FFC初期化
-	if ((status = ffcInitializeAdmin (flashAdrs, memAdrs, (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT))) != AVAL_STATUS_SUCCESS)
+	if ((status = ffcInitializeAdmin (flashAdrs, memAdrs, size, (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT))) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 _DONE:
@@ -1008,79 +1000,6 @@ _DONE:
 
 
 //**********************************************************************************
-//	FFCパラメータ情報取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pMemAdrs			：FFCメモリアドレスを格納するポインタ
-//		pSize				：FFCサイズを格納するポインタ
-//		pDmaWait			：FFC DMA設定を格納するポインタ
-//		pMode				：FFCオフセット有効/無効状態を格納するポインタ(0x01=オフセット有効/0x10=ゲイント有効)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int ffcGetParam (unsigned int *pMemAdrs, unsigned int *pSize, unsigned int *pDmaWait, int *pMode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int corMode;
-
-	// Check pMemAdrs Parameter
-	if (pMemAdrs == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Param pMemAdrs Parameter Error.\n");
-		goto _DONE;
-	}
-
-	// Check pSize Parameter
-	if (pSize == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Param pSize pSize Error.\n");
-		goto _DONE;
-	}
-
-	// Check pDmaWait Parameter
-	if (pDmaWait == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Param pDmaWait pSize Error.\n");
-		goto _DONE;
-	}
-
-	// Check pMode Parameter
-	if (pMode == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Param pMode pSize Error.\n");
-		goto _DONE;
-	}
-
-	// FFC Correction Mode取得
-	if ((status = ffcGetCorMode (&corMode)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-			
-	// Get FFC Control
-	if ((corMode == FFC_CORRECTION_MODE_FIRST) || (corMode == FFC_CORRECTION_MODE_SHADING_LINE))
-		*pMode = IN32 (FPGA_FFC_CTRL_ADRS) & (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
-	else
-		*pMode = IN32 (FPGA_FFC_CTRL_ADRS) & (FPGA_FFC_CTRL_GAIN_SECOND_ENABLE_BIT | FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
-
-	// Get FFC Address
-	*pMemAdrs = IN32 (FPGA_FFC_DMA_ADRS);
-
-	// Get FFC Size
-	*pSize = IN32 (FPGA_FFC_DMA_SIZE_ADRS);
-
-	// Get FFC DMA Wait Threshold
-	*pDmaWait = IN32 (FPGA_FFC_DMA_WAIT_ADRS);
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
 //	FFCメモリアドレスを取得(FFC番号から)
 //----------------------------------------------------------------------------------
 //	[ INPUT ]
@@ -1117,7 +1036,7 @@ int ffcGetMemAdrs (int ffcNum, int memType, unsigned int *pAdrs)
 	if (pAdrs == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Memory Adrs pMemAdrs Parameter Error.\n");
+		sprintf (gLogMsgBuff, "FFC Memory Adrs NULL Parameter Error.\n");
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
@@ -1127,6 +1046,46 @@ int ffcGetMemAdrs (int ffcNum, int memType, unsigned int *pAdrs)
 		*pAdrs = FFC_MEMORY_ADRS;							// OS管理外メモリ
 	else
 		*pAdrs = (unsigned int)pImageFfcSave [ffcNum];		// OS管理内メモリ
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	FFCメモリアドレスを取得(FFC番号から)
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		ffcNum				：FFC番号
+//		pAdrs				：FFCメモリアドレスを格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int ffcGetMemSize(int ffcNum, unsigned int *pSize)
+{
+	int status = AVAL_STATUS_SUCCESS;
+
+	// Check ffcNum Parameter
+	if ((ffcNum < FFC_NUMBER_MIN) || (ffcNum > FFC_NUMBER_MAX))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Memory Size Num(%d) Parameter Error.\n", ffcNum, FFC_NUMBER_MIN, FFC_NUMBER_MAX);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}
+
+	// Check pSize Parameter
+	if (pSize == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Memory Size NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}
+
+	// Get Size
+	*pSize = IN32 (FPGA_FFC_DMA_SIZE_ADRS);
 
 _DONE:
 	return (status);
@@ -1160,7 +1119,7 @@ int ffcGetFlashAdrs (int ffcNum, unsigned int *pAdrs)
 	if (pAdrs == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Flash pMemAdrs Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Flash NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -1199,7 +1158,7 @@ int ffcGetFlashAdrsAdmin (int ffcNum, unsigned int *pAdrs)
 	if (pAdrs == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Flash Admin pMemAdrs Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Flash Admin NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -1231,7 +1190,7 @@ int ffcGetNumFromMem (unsigned int memAdrs, int *pFfc)
 	if (pFfc == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Memory pFfc NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Memory NULL Parameter Error.\n");
 		return (status);
 	}
 
@@ -1277,7 +1236,7 @@ int ffcGetNumFromFlash (unsigned int flashAdrs, int *pFfc)
 	if (pFfc == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Flash pFfc NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Flash NULL Parameter Error.\n");
 		return (status);
 	}
 
@@ -1324,7 +1283,7 @@ int ffcGetNumFromFlashAdmin (unsigned int flashAdrs, int *pFfc)
 	if (pFfc == NULL)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Flash pFfc NULL Parameter Error.\n");
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Num From Flash NULL Parameter Error.\n");
 		return (status);
 	}
 
@@ -1367,7 +1326,7 @@ int ffcGetNumFromFlashAdmin (unsigned int flashAdrs, int *pFfc)
 int ffcSetOffsetData (int ffcNum, int x, int y, unsigned int data)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int index, adrs, readData;
+	unsigned int readData;
 	int flipX;
 	int widthMax, heightMax;
 #if defined (MODE_FFC_BIT_CALC)
@@ -1375,12 +1334,16 @@ int ffcSetOffsetData (int ffcNum, int x, int y, unsigned int data)
 #endif
 
 	// Width Max
-	if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
+	widthMax = sensorWidth();
+	
 	// Height Max
-	if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
+	
+	heightMax = sensorHeight();
 
  	// 座標変換
 	if ((status = roiCoordinateTrans (x, y, &x, &y,TRANS_MODE_ADD)) != AVAL_STATUS_SUCCESS)
@@ -1421,27 +1384,23 @@ int ffcSetOffsetData (int ffcNum, int x, int y, unsigned int data)
 
 #if defined (MODE_FFC_BIT_CALC)
 	// Check data Parameter
-	if (data > OFFSET_MASK/calc)
+	if (data > FPGA_FFC_OFFSET_MASK/calc)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Offset Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, OFFSET_MASK/calc);
+		sprintf (gLogMsgBuff, "FFC Offset Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, FPGA_FFC_OFFSET_MASK/calc);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 #else
 	// Check data Parameter
-	if (data > OFFSET_MASK)
+	if (data > FPGA_FFC_OFFSET_MASK)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Offset Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, OFFSET_MASK);
+		sprintf (gLogMsgBuff, "FFC Offset Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, FPGA_FFC_OFFSET_MASK);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 #endif
-
-	// FFCアドレス取得
-	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
 
 	// ROIアドレスCheck
 	if ((status = roiGetAreaGridOffset (&x, &y)) != AVAL_STATUS_SUCCESS)
@@ -1454,22 +1413,23 @@ int ffcSetOffsetData (int ffcNum, int x, int y, unsigned int data)
 	// X座標設定
 	x = flipX;
 
-	// アドレス算出
-	index = x * OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
-
-	// データ取得
-	readData = IN32 ((adrs + index));
+	// FFC Get Reg Data
+	if ((status = ffcGetRegData (x, y, &readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	// ゲイン値保持
-	readData = readData & (unsigned int)~(OFFSET_MASK<<OFFSET_SHIFT);
+	readData = readData & (unsigned int)~(FPGA_FFC_OFFSET_MASK<<FPGA_FFC_OFFSET_SHIFT);
 
 #if defined (MODE_FFC_BIT_CALC)
 	data *= calc;
 #endif
 
-	// データ設定
-	OUT32 ((adrs + index), (readData | ((data & OFFSET_MASK)<<OFFSET_SHIFT)));
-
+	readData |= ((data & FPGA_FFC_OFFSET_MASK)<<FPGA_FFC_OFFSET_SHIFT);
+	
+	// FFC Set Reg Data
+	if ((status = ffcSetRegData (x, y, readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	
 	// キャッシュFlash
 	cacheFlush ();
 
@@ -1493,7 +1453,7 @@ _DONE:
 int ffcGetOffsetData (int ffcNum, int x, int y, unsigned int *pData)
 {
 	int status = AVAL_STATUS_SUCCESS;;
-	unsigned int index, adrs;
+	unsigned int readData;
 	int flipX;
 	int widthMax, heightMax;
 #if defined (MODE_FFC_BIT_CALC)
@@ -1501,12 +1461,17 @@ int ffcGetOffsetData (int ffcNum, int x, int y, unsigned int *pData)
 #endif
 
 	// Width Max
-	if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
+	widthMax = sensorWidth();
+
 
 	// Height Max
-	if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
+	
+	heightMax = sensorHeight();
+	
 
  	// 座標変換
 	if((status = roiCoordinateTrans(x, y, &x, &y,TRANS_MODE_ADD)) != AVAL_STATUS_SUCCESS)
@@ -1547,10 +1512,6 @@ int ffcGetOffsetData (int ffcNum, int x, int y, unsigned int *pData)
 		goto _DONE;
 	}
 
-	// FFCアドレス取得
-	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	// ROIアドレスCheck
 	if ((status = roiGetAreaGridOffset (&x, &y)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -1562,15 +1523,12 @@ int ffcGetOffsetData (int ffcNum, int x, int y, unsigned int *pData)
 	// X座標設定
 	x = flipX;
 
-	// アドレス算出
-#if defined (MODE_FFC_DATA_ALIGN_ADJUST)
-	index = x * OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
-#else
-	index = x + y * WidthMax();
-	index *= OFFSET_GAIN_UNIT_SIZE;
-#endif
+	// FFC Get Reg Data
+	if ((status = ffcGetRegData (x, y, &readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
-	*pData = (IN32 ((adrs + index)) >> OFFSET_SHIFT) & OFFSET_MASK;
+	// Get Offset
+	*pData = (readData >> FPGA_FFC_OFFSET_SHIFT) & FPGA_FFC_OFFSET_MASK;
 
 #if defined (MODE_FFC_BIT_CALC)
 	if ((status = ffcGetBitCalc (&calc)) != AVAL_STATUS_SUCCESS)
@@ -1599,18 +1557,22 @@ _DONE:
 int ffcSetGainData (int ffcNum, int x, int y, unsigned int data)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int index, adrs, readData;
+	unsigned int readData;
 	int flipX;
 	int widthMax, heightMax;
 
 	// Width Max
-	if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
+	widthMax = sensorWidth();
+	
 	// Height Max
-	if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
+		//@@1goto _DONE;
 
+	heightMax = sensorHeight();
+	
  	// 座標変換
 	if((status = roiCoordinateTrans(x, y, &x, &y,TRANS_MODE_ADD)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -1643,17 +1605,13 @@ int ffcSetGainData (int ffcNum, int x, int y, unsigned int data)
 	}
 
 	// Check data Parameter
-	if (data > GAIN_MASK)
+	if (data > FPGA_FFC_GAIN_MASK)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "FFC Gain Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, GAIN_MASK);
+		sprintf (gLogMsgBuff, "FFC Gain Data(%d) Parameter Error.(Min:0 / Max:%d)\n", data, FPGA_FFC_GAIN_MASK);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
-
-	// FFCアドレス取得
-	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
 
 	// ROIアドレスCheck
 #if defined (MODE_ROI_VERSION2)
@@ -1668,17 +1626,28 @@ int ffcSetGainData (int ffcNum, int x, int y, unsigned int data)
 	// X座標設定
 	x = flipX;
 
-	// アドレス算出
-	index = x * OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
-
-	// データ取得
-	readData = IN32 ((adrs + index));
+	// FFC Get Reg Data
+	if ((status = ffcGetRegData (x, y, &readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	// オフセット値保持
-	readData = readData & (unsigned int)~GAIN_MASK;
+	readData = readData & (unsigned int)~FPGA_FFC_GAIN_MASK;
 
+	//@@@1
+	DEBUG_PRINT_FORCE("readData = 0x%x\n", readData);
+	//@@@1
+	
 	// データ設定
-	OUT32 ((adrs + index), (readData | (data & GAIN_MASK)));
+	readData |= (data & FPGA_FFC_GAIN_MASK);
+
+	//@@@1
+	DEBUG_PRINT_FORCE("data = 0x%x\n", data);
+	DEBUG_PRINT_FORCE("readData = 0x%x\n", readData);
+	//@@@1
+
+	// FFC Set Reg Data
+	if ((status = ffcSetRegData (x, y, readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	// キャッシュFlash
 	cacheFlush ();
@@ -1703,17 +1672,21 @@ _DONE:
 int ffcGetGainData (int ffcNum, int x, int y, unsigned int *pData)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int index, adrs;
+	unsigned int readData;
 	int flipX;
 	int widthMax, heightMax;
 
 	// Width Max
-	if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaWidthMax (&widthMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
+	widthMax = sensorWidth();
+	
 	// Height Max
-	if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = roiGetAreaHeightMax (&heightMax)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
+	
+	heightMax = sensorHeight();
 
  	// 座標変換
 	if((status = roiCoordinateTrans(x, y, &x, &y,TRANS_MODE_ADD)) != AVAL_STATUS_SUCCESS)
@@ -1754,10 +1727,6 @@ int ffcGetGainData (int ffcNum, int x, int y, unsigned int *pData)
 		goto _DONE;
 	}
 
-	// FFCアドレス取得
-	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	// ROIアドレスCheck
 	if ((status = roiGetAreaGridOffset (&x, &y)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -1769,10 +1738,12 @@ int ffcGetGainData (int ffcNum, int x, int y, unsigned int *pData)
 	// X座標設定
 	x = flipX;
 
-	// アドレス算出
-	index = x * OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
+	// FFC Get Reg Data
+	if ((status = ffcGetRegData (x, y, &readData)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
-	*pData = IN32 ((adrs + index)) & GAIN_MASK;
+	// Get Gain
+	*pData = readData & FPGA_FFC_GAIN_MASK;
 	
 _DONE:
 	return (status);
@@ -2243,7 +2214,6 @@ int ffcGetOffsetCheck (int ffcNum, int dpcNum, int min, int max)
 	int flag = 0;
 	char c;
 	int flipX;
-	int flipModeSave = -1;
 
 	// Check ffcNum Parameter
 	if (((ffcNum < FFC_NUMBER_MIN) || (ffcNum > FFC_NUMBER_MAX)) && (ffcNum != -1))
@@ -2347,10 +2317,6 @@ int ffcGetOffsetCheck (int ffcNum, int dpcNum, int min, int max)
 
 				if (hit == 0)
 				{
-					// X座標変換
-					if ((status = aoiGetFlipX2 (x, &flipX, flipModeSave)) != AVAL_STATUS_SUCCESS)
-						goto _DONE;
-
 					DEBUG_PRINT_FORCE ("x:%d, y:%d, %d\n", flipX, y, tempOffset);
 					flag = 1;
 				}
@@ -2359,10 +2325,6 @@ int ffcGetOffsetCheck (int ffcNum, int dpcNum, int min, int max)
 	}
 
 _DONE:
-	// Restore Flip
-	if (flipModeSave != -1)
-		aoiSetXflip (flipModeSave);
-
 	if (pGrid != NULL)
 		free (pGrid);
 
@@ -2400,7 +2362,6 @@ int ffcDataUpload (int ffcNum)
 #endif // COMPRESS_MODE
 #if defined (MODE_FFC_DATA_ALIGN_ADJUST)
 	int x, y;
-	unsigned int memAdrs2;
 	unsigned int *ptrL;
 	unsigned int data;
 #endif
@@ -2478,17 +2439,17 @@ int ffcDataUpload (int ffcNum)
 
 	// FFCテーブルにCopy
 	ptrL = (unsigned int *)pBinBuff;
-	memAdrs2 = memAdrs;
 
 	for (y=0; y<IMG_HEIGHT; y++)
 	{
 		for (x=0; x<IMG_WIDTH; x++, ptrL++)
 		{
 			data = *ptrL;
-			OUT32 ((memAdrs2 + x * 4), data);
-		}
 
-		memAdrs2 += FFC_WIDTH_DATA_ALIGH;
+			// FFC Set Reg Data
+			if ((status = ffcSetRegData (x, y, data)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
+		}
 	}
 
 	// キャッシュFlash
@@ -2569,7 +2530,7 @@ int lfFfcUploadAsciiToBin (void *pAscii, void *pBinary, unsigned int size)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 
 	// Get Width
@@ -2601,18 +2562,15 @@ int lfFfcUploadAsciiToBin (void *pAscii, void *pBinary, unsigned int size)
 
 					// Flip有効?
 #if !defined (MODE_SENSOR_X_REVERSE)
-					if (flipMode == XFLIP_ENABLE)
-					{
-						tempAdrs = (unsigned int)((unsigned int)pBinary + ((height * width) - 1) * 4);
-						ptr32 = (unsigned int *)tempAdrs;
-					}
+					if (flipMode == MODE_ENABLE)
 #else
 					if (flipMode == XFLIP_DISABLE)
+#endif
 					{
+						// Binバッファ更新
 						tempAdrs = (unsigned int)((unsigned int)pBinary + ((height * width) - 1) * 4);
 						ptr32 = (unsigned int *)tempAdrs;
 					}
-#endif
 				}
 			}
 
@@ -2632,34 +2590,34 @@ int lfFfcUploadAsciiToBin (void *pAscii, void *pBinary, unsigned int size)
 			if ((offsetGainFlag%2) == 0 )
 			{
 				// オフセットデータ範囲Check
-				if (data > OFFSET_MASK)
+				if (data > FPGA_FFC_OFFSET_MASK)
 				{
 					status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-					sprintf (gLogMsgBuff, "FFC Offset Data Range Error. Index = %d / Data = %d.(Min:0 / Max:%d)\n", count, data, OFFSET_MASK);
+					sprintf (gLogMsgBuff, "FFC Offset Data Range Error. Index = %d / Data = %d.(Min:0 / Max:%d)\n", count, data, FPGA_FFC_OFFSET_MASK);
 					cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 					goto _DONE;
 				}
 
 				// 変換したデータを別のバッファにコピー
-				*ptr32 = (unsigned int)((data & OFFSET_MASK)<<OFFSET_SHIFT);
+				*ptr32 = (unsigned int)((data & FPGA_FFC_OFFSET_MASK)<<FPGA_FFC_OFFSET_SHIFT);
 			}
 			else
 			{
 				// ゲインデータ範囲Check
-				if (data > GAIN_MASK)
+				if (data > FPGA_FFC_GAIN_MASK)
 				{
 					status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
-					sprintf (gLogMsgBuff, "FFC Gain Data Range Error. Index = %d / Data = %d.(Min:0 / Max:%d)\n", count, data, GAIN_MASK);
+					sprintf (gLogMsgBuff, "FFC Gain Data Range Error. Index = %d / Data = %d.(Min:0 / Max:%d)\n", count, data, FPGA_FFC_GAIN_MASK);
 					cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 					goto _DONE;
 				}
 
 				// 変換したデータを別のバッファにコピー
-				*ptr32 |= (unsigned int)(data & GAIN_MASK);
+				*ptr32 |= (unsigned int)(data & FPGA_FFC_GAIN_MASK);
 
 				// Flip有効?
 #if !defined (MODE_SENSOR_X_REVERSE)
-				if (flipMode == XFLIP_ENABLE)
+				if (flipMode == MODE_ENABLE)
 					ptr32--;
 				else
 					ptr32++;
@@ -3127,16 +3085,14 @@ int lfFfcDownloadBintoAscii (void *pAscii, void *pBinary, unsigned int *pSize)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int i, j;
 	unsigned char *ptrA;
-	unsigned int *ptrBin32;
 	unsigned int dataCount;
 	unsigned int data32;
 	unsigned int offsetData, gainData;
 	char tempBuff[FFC_TEMP_SIZE];
 	int len;
 	int flipMode;
-	int width, height = 0;
-	unsigned int tempAdrs;
 	int ffcSize;
+	int x, y;
 
 	// Check pAscii Parameter
 	if (pAscii == NULL)
@@ -3167,131 +3123,96 @@ int lfFfcDownloadBintoAscii (void *pAscii, void *pBinary, unsigned int *pSize)
 	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #else
-	flipMode = XFLIP_DISABLE;
+	flipMode = MODE_DISABLE;
 #endif
 	
 	// Bin=>ASCII変換
 	dataCount = 0;
+	i = 0;
 	ptrA = (unsigned char *)pAscii;
-	ptrBin32 = (unsigned int *)pBinary;
-
-	// Get Width
-	width = WidthMax();
 
 	// FFC Number
 	ffcSize = FFC_DATA_NUM;
 
-	for (i=0; dataCount<ffcSize; dataCount++)
+	for (y=0; y<IMG_HEIGHT; y++)
 	{
-		if ((dataCount%width) == 0)
+		for (x=0; x<IMG_WIDTH; x++, dataCount++)
 		{
-			ptrBin32 = (unsigned int *)((unsigned int)pBinary + height * FFC_WIDTH_DATA_ALIGH);
-			height++;
-
-			// Flip有効?
-		#if !defined (MODE_SENSOR_X_REVERSE)
-			if (flipMode == XFLIP_ENABLE)
+			// 実際にメモリを使用しているカウントのCheck
+			if (i > FFC_DOWNLOAD_SIZE)
 			{
-				tempAdrs = (unsigned int)((unsigned int)ptrBin32 + (width - 1) * 4);
-				ptrBin32 = (unsigned int *)tempAdrs;
+				status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_RESOURCE_EXHAUSTED);
+				sprintf (gLogMsgBuff, "FFC Download Save Data Size Over Error. size = 0x%x\n", FFC_DOWNLOAD_SIZE);
+				cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+				goto _DONE;
 			}
-			#else
-			if (flipMode == XFLIP_DISABLE)
+
+			// FFC Get Reg Data
+			if ((status = ffcGetRegData (x, y, &data32)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
+			
+			// オフセットデータ
+			offsetData = (data32 >> FPGA_FFC_OFFSET_SHIFT) & FPGA_FFC_OFFSET_MASK;
+
+			// ゲインデータ
+			gainData = data32 & FPGA_FFC_GAIN_MASK;
+			
+			//------------------------------------------------------------
+			// オフセットデータをASCIIに変換
+			//------------------------------------------------------------
+			sprintf ((char *)tempBuff, "%d", offsetData);
+			len = strlen ((char *)tempBuff);
+			for (j=0; j<len; j++)
 			{
-				tempAdrs = (unsigned int)((unsigned int)ptrBin32 + (width - 1) * 4);
-				ptrBin32 = (unsigned int *)tempAdrs;
+				ptrA[i] = (unsigned char)(tempBuff[j]&0xff);
+
+				i++;
+				if (i > FFC_DOWNLOAD_SIZE)
+					continue;
 			}
-			#endif
-		}
 
-		// 実際にメモリを使用しているカウントのCheck
-		if (i > FFC_DOWNLOAD_SIZE)
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_RESOURCE_EXHAUSTED);
-			sprintf (gLogMsgBuff, "FFC Download Save Data Size Over Error. size = 0x%x\n", FFC_DOWNLOAD_SIZE);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-			goto _DONE;
-		}
+			//------------------------------------------------------------
+			// カンマ追加
+			//------------------------------------------------------------
+			if (i != 0)
+				ptrA[i++] = ',';
 
-		//------------------------------------------------------------
-		// データ変換
-		//------------------------------------------------------------
-		data32 = *ptrBin32;
+			if (i > FFC_DOWNLOAD_SIZE)
+				continue;
 
-		// Flip有効?
-#if !defined (MODE_SENSOR_X_REVERSE)
-		if (flipMode == XFLIP_ENABLE)
-			ptrBin32--;
-		else
-			ptrBin32++;
-#else
-		if (flipMode == XFLIP_DISABLE)
-			ptrBin32--;
-		else
-			ptrBin32++;
-#endif
+			//------------------------------------------------------------
+			// ゲインデータをASCIIに変換
+			//------------------------------------------------------------
+			sprintf ((char *)tempBuff, "%d", gainData);
+			len = strlen ((char *)tempBuff);
+			for (j=0; j<len; j++)
+			{
+				ptrA[i] = (unsigned char)(tempBuff[j]&0xff);
+				i++;
+				if (i > FFC_DOWNLOAD_SIZE)
+					continue;
+			}
 
-		// オフセットデータ
-		offsetData = (data32 >> OFFSET_SHIFT) & OFFSET_MASK;
+			//------------------------------------------------------------
+			// カンマ追加
+			//------------------------------------------------------------
+			if (i != 0)
+				ptrA[i++] = ',';
 
-		// ゲインデータ
-		gainData = data32 & GAIN_MASK;
+			if (i > FFC_DOWNLOAD_SIZE)
+				continue;
 
-		//------------------------------------------------------------
-		// オフセットデータをASCIIに変換
-		//------------------------------------------------------------
-		sprintf ((char *)tempBuff, "%d", offsetData);
-		len = strlen ((char *)tempBuff);
-		for (j=0; j<len; j++)
-		{
-			ptrA[i] = (unsigned char)(tempBuff[j]&0xff);
+			//------------------------------------------------------------
+			// 改行
+			//------------------------------------------------------------
+			ptrA[i++] = 0x0d;	// \r
+			if (i > FFC_DOWNLOAD_SIZE)
+				continue;
 
-			i++;
+			ptrA[i++]   = 0x0a;	// \n
 			if (i > FFC_DOWNLOAD_SIZE)
 				continue;
 		}
-
-		//------------------------------------------------------------
-		// カンマ追加
-		//------------------------------------------------------------
-		if (i != 0)
-			ptrA[i++] = ',';
-
-		if (i > FFC_DOWNLOAD_SIZE)
-			continue;
-
-		//------------------------------------------------------------
-		// ゲインデータをASCIIに変換
-		//------------------------------------------------------------
-		sprintf ((char *)tempBuff, "%d", gainData);
-		len = strlen ((char *)tempBuff);
-		for (j=0; j<len; j++)
-		{
-			ptrA[i] = (unsigned char)(tempBuff[j]&0xff);
-			i++;
-			if (i > FFC_DOWNLOAD_SIZE)
-				continue;
-		}
-
-		//------------------------------------------------------------
-		// カンマ追加
-		//------------------------------------------------------------
-		if (i != 0)
-			ptrA[i++] = ',';
-
-		if (i > FFC_DOWNLOAD_SIZE)
-			continue;
-
-		//------------------------------------------------------------
-		// 改行
-		//------------------------------------------------------------
-		ptrA[i++] = 0x0d;	// \r
-		if (i > FFC_DOWNLOAD_SIZE)
-			continue;
-
-		ptrA[i++]   = 0x0a;	// \n
-		if (i > FFC_DOWNLOAD_SIZE)
-			continue;
 	}
 
 	// データ数Check
@@ -3463,8 +3384,6 @@ _DONE:
 int ffcSetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pImageOffset, int *pImageGain)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned char *ptrWriteB;
-	unsigned char *ptrReadB;
 	int i;
 	unsigned int oData;
 	int gData;
@@ -3475,28 +3394,17 @@ int ffcSetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pIm
 	i=0;
 	for (y=0; y<IMG_HEIGHT; y++)
 	{
-		// 外部メモリアドレス設定
-		ptrWriteB = (unsigned char *)(memAdrs + FFC_WIDTH_DATA_ALIGH * y);
-		ptrReadB = ptrWriteB;
-
 		for (x=0; x<IMG_WIDTH; x++, i++)
 		{
-			// Read
-			data8 = *ptrReadB;
-			data32 = (unsigned int)(data8 << 16);
-			ptrReadB++;
+			// FFC Get Reg Data
+			if ((status = ffcGetRegData (x, y, &data32)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
+						
+			// Get Offset
+			oData = (data32>>FPGA_FFC_OFFSET_SHIFT) & FPGA_FFC_OFFSET_MASK;
 
-			data8 = *ptrReadB;
-			data32 |= (unsigned int)(data8 << 8);
-			ptrReadB++;
-			
-			data8 = *ptrReadB;
-			data32 |= (unsigned int)data8;
-			ptrReadB++;
-			
-			// Save
-			oData = (data32>>16) & 0xffff;
-			gData = data32 & 0xff;
+			// Get Gain
+			gData = data32 & FPGA_FFC_GAIN_MASK;
 
 			// オフセットデータがNULLでなければ新規データを設定
 			if (pImageOffset != NULL)
@@ -3506,75 +3414,19 @@ int ffcSetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pIm
 			if (pImageGain != NULL)
 				gData = (int)pImageGain[i];
 
-			// Write
-			data32 = (oData & 0xffff) << 16;
-			data32 |= (gData & 0xffff);
+			// Set Offset
+			data32 = (oData & FPGA_FFC_OFFSET_MASK) << FPGA_FFC_OFFSET_SHIFT;
+			
+			// Set Gain
+			data32 |= (gData & FPGA_FFC_GAIN_MASK);
 
-			*ptrWriteB = (unsigned char)(data32 >> 16);
-			ptrWriteB++;
-
-			*ptrWriteB = (unsigned char)(data32 >> 8);
-			ptrWriteB++;
-
-			*ptrWriteB = (unsigned char)data32;
-			ptrWriteB++;
+			// FFC Set Reg Data
+			if ((status = ffcSetRegData (x, y, data32)) != AVAL_STATUS_SUCCESS)
+				goto _DONE;
 		}
 	}
 
-	// キャッシュFlash
-	cacheFlush ();
-
-	return (status);
-}
-
-
-//**********************************************************************************
-// FFCデータを取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		ffcNo				： FFC番号
-//		memAdrs				： FFCデータが格納されたアドレス
-//		pImageOffset		： オフセットデータを格納するポインタ
-//		pImageGain			： ゲインデータを格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int ffcGetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pImageOffset, int *pImageGain)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int *ptrL;
-	int i;
-	unsigned int oData;
-	int gData;
-	unsigned int data;
-	int x, y;
-
-	i=0;
-	for (y=0; y<IMG_HEIGHT; y++)
-	{
-		// 外部メモリアドレス設定
-		ptrL = (unsigned int *)(memAdrs + FFC_WIDTH_DATA_ALIGH * y);
-
-		for (x=0; x<IMG_WIDTH; x++, ptrL++, i++)
-		{
-			// Read
-			data = *ptrL;
-
-			// Save
-			oData = OFFSET_GET_DATA (data);
-			gData = GAIN_GET_DATA (data);
-
-			// オフセットデータがNULLでなければ新規データを設定
-			if (pImageOffset != NULL)
-				pImageOffset[i] = (unsigned short)oData;
-
-			// ゲインデータがNULLでなければ新規データを設定
-			if (pImageGain != NULL)
-				pImageGain[i] = (int)gData;
-		}
-	}
-
+_DONE:
 	// キャッシュFlash
 	cacheFlush ();
 
@@ -3627,7 +3479,7 @@ int ffcGetExtMemory (unsigned int extMemAdrs, unsigned int intMemAdrs)
 		for (x=0; x<IMG_WIDTH; x++)
 		{
 			// FFCデータが3画素
-			for (p=0; p<3; p++, prtExtMem8++, prtIntMem8++)
+			for (p=0; p<FFC_OFFSET_GAIN_UNIT_SIZE; p++, prtExtMem8++, prtIntMem8++)
 				*prtIntMem8 = *prtExtMem8;
 		}
 	}
@@ -3685,7 +3537,7 @@ int ffcSetExtMemory (unsigned int extMemAdrs, unsigned int intMemAdrs)
 		for (x=0; x<IMG_WIDTH; x++)
 		{
 			// FFCデータが3画素
-			for (p=0; p<3; p++, prtExtMem8++, prtIntMem8++)
+			for (p=0; p<FFC_OFFSET_GAIN_UNIT_SIZE; p++, prtExtMem8++, prtIntMem8++)
 				*prtExtMem8 = *prtIntMem8;
 		}
 	}
@@ -5510,7 +5362,7 @@ int ffcDataReplacementFirst (int lineStart, int lineSize)
 	srcIndex = lineStart * FFC_WIDTH_DATA_ALIGH;
 	#else
 	srcIndex = lineStart * WidthMax();
-	srcIndex *= OFFSET_GAIN_UNIT_SIZE;
+	srcIndex *= FFC_OFFSET_GAIN_UNIT_SIZE;
 	#endif
 
 	srcIndex += adrs;
@@ -5522,19 +5374,19 @@ int ffcDataReplacementFirst (int lineStart, int lineSize)
 	{	
 		for (x = 0; x<widthMax; x++)
 		{
-			tempSrc = IN32 ((srcIndex + x * OFFSET_GAIN_UNIT_SIZE));
-			tempDst = IN32 ((dstIndex + x * OFFSET_GAIN_UNIT_SIZE));
+			tempSrc = IN32 ((srcIndex + x * FFC_OFFSET_GAIN_UNIT_SIZE));
+			tempDst = IN32 ((dstIndex + x * FFC_OFFSET_GAIN_UNIT_SIZE));
 
-			OUT32 ((srcIndex + x * OFFSET_GAIN_UNIT_SIZE), tempDst);
-			OUT32 ((dstIndex + x * OFFSET_GAIN_UNIT_SIZE), tempSrc);
+			OUT32 ((srcIndex + x * FFC_OFFSET_GAIN_UNIT_SIZE), tempDst);
+			OUT32 ((dstIndex + x * FFC_OFFSET_GAIN_UNIT_SIZE), tempSrc);
 		}
 
 		#if defined (MODE_FFC_DATA_ALIGN_ADJUST)
 		srcIndex += FFC_WIDTH_DATA_ALIGH;
 		dstIndex += FFC_WIDTH_DATA_ALIGH;
 		#else
-		srcIndex += WidthMax() * OFFSET_GAIN_UNIT_SIZE;
-		dstIndex += WidthMax() * OFFSET_GAIN_UNIT_SIZE;
+		srcIndex += WidthMax() * FFC_OFFSET_GAIN_UNIT_SIZE;
+		dstIndex += WidthMax() * FFC_OFFSET_GAIN_UNIT_SIZE;
 		#endif
 	}
 	
@@ -5624,4 +5476,157 @@ _DONE:
 }
 
 #endif // #if defined (MODE_FRAMERATE_HIGH_SPEED)
+
+
+//**********************************************************************************
+//	FFC補正データ書き込み
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		x				：X座標
+//		y				：Y座標
+//		data			：データ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int ffcSetRegData (int x, int y, unsigned int data)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int widthMin, widthMax;
+	int heightMin, heightMax;
+	unsigned int index;
+	int ffcNum = 0;
+	unsigned int adrs;
+	unsigned char data8;
+	unsigned int i;
+
+	// Width Min取得
+	widthMin = 0;
+
+	// Width Max取得
+	widthMax = sensorWidth();
+
+	// Height Min取得
+	heightMin = 0;
+
+	// Height Max取得
+	heightMax = sensorHeight();
+
+	// Check x Parameter
+	if ((x < widthMin) || (x > widthMax))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Set Reg x(%d) Parameter Error.(Min:%d / Max:%d)\n", x, widthMin, widthMax);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}	
+	
+	// Check y Parameter
+	if ((y < heightMin) || (y > heightMax))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Set Reg y(%d) Parameter Error.(Min:%d / Max:%d)\n", y, heightMin, heightMax);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}	
+
+	// FFCアドレス取得
+	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// アドレス算出
+	index = x * FFC_OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
+
+	// データ設定
+	for (i=0; i<FFC_OFFSET_GAIN_UNIT_SIZE; i++)
+	{
+		data8 = (unsigned char)(data >> (i * 8) & 0xff);
+		OUT8 ((adrs + index + i), data8);
+	}
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	FFC補正データ読み込み
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		x				：X座標
+//		y				：Y座標
+//		pData			：データを格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int ffcGetRegData (int x, int y, unsigned int *pData)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int widthMin, widthMax;
+	int heightMin, heightMax;
+	unsigned int index;
+	int ffcNum = 0;
+	unsigned int adrs, data32;
+	unsigned char data8;
+	unsigned int i;
+
+	// Width Min取得
+	widthMin = 0;
+
+	// Width Max取得
+	widthMax = sensorWidth();
+
+	// Height Min取得
+	heightMin = 0;
+
+	// Height Max取得
+	heightMax = sensorHeight();
+
+	// Check x Parameter
+	if ((x < widthMin) || (x > widthMax))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Get Reg x(%d) Parameter Error.(Min:%d / Max:%d)\n", x, widthMin, widthMax);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}	
+	
+	// Check y Parameter
+	if ((y < heightMin) || (y > heightMax))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "FFC Get Reg y(%d) Parameter Error.(Min:%d / Max:%d)\n", y, heightMin, heightMax);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}	
+
+	// Check pData Parameter
+	if (pData == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_FFC, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "FFC Get NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// FFCアドレス取得
+	if ((status = ffcGetMemAdrs (ffcNum, FFC_MEMORY_EXT, (unsigned int *)&adrs)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// アドレス算出
+	index = x * FFC_OFFSET_GAIN_UNIT_SIZE + y * FFC_WIDTH_DATA_ALIGH;
+
+	// データ取得
+	data32 = 0;
+	for (i=0; i<FFC_OFFSET_GAIN_UNIT_SIZE; i++)
+	{
+		data8 = IN8 ((adrs + index + i));
+		data32 |= (data8 << (i*8)); 
+	}
+	
+	*pData = data32;
+
+_DONE:
+	return (status);
+}
 

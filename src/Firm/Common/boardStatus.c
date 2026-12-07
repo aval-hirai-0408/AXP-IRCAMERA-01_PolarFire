@@ -42,7 +42,9 @@ extern int gLutStatus;						// LUT Status
 extern int gDogStatus;						// Digital Offset Gain Status
 extern int gTimingGeneratorStatus;			// Timing Generator Status
 extern int gSpectrumStatus;					// Spectrum Status
+#if defined (MODE_I2C)
 extern int gI2cPsStatus;					// I2C PS Status
+#endif
 extern int gBoardVoltStatus;				// Board Voltage Status
 extern int gSensorTmgStatus;				// Sensor LVDS Status
 extern int gSensorStatus;					// Sensor Status
@@ -228,7 +230,9 @@ int cameraSetStatusAll (void)
 #endif
 	
 	// I2C
+#if defined (MODE_I2C)
 	OUT32 (BOARD_STATUS_I2C_ADRS, gI2cPsStatus);
+#endif
 
 	// Board Voltage
 	OUT32 (BOARD_STATUS_BOARD_VOLT_ADRS, gBoardVoltStatus);

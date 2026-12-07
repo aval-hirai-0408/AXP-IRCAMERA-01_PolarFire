@@ -416,7 +416,7 @@ typedef unsigned char   u8;
 
 // Winbond
 #define QSPI_FLASH_READ_ID_MANUFACTURE_W25Q	(0xEF)
-#define QSPI_FLASH_READ_ID_DEVICE_W25Q		(0x20)
+#define QSPI_FLASH_READ_ID_DEVICE_W25Q		(0x40)
 
 // Qspi Flash Device Select
 #define QSPI_FLASH_DEVICE_SELECT_BOOT		(0)
@@ -896,28 +896,6 @@ typedef unsigned char   u8;
 #define FFC_SAVE_WHITE_GAIN					(0x34)
 #define FFC_SAVE_BLACK_BIT					(0x38)
 #define FFC_SAVE_WHITE_BIT					(0x3c)
-
-
-//----------------------------------------------------------------------------------
-// オフセット/ゲイン配置
-//----------------------------------------------------------------------------------
-
-// ------------------------
-// | オフセット        |   ゲイン         |
-// ------------------------
-// 31bit       18bit       0bit
-#define OFFSET_SHIFT						(18)
-#define OFFSET_MASK							(0x03fff)		// 14bit
-#define GAIN_MASK							(0x3ffff)		// 18bit
-#define OFFSET_GAIN_UNIT_SIZE				(4)
-
-// Set
-#define OFFSET_SET_DATA(x)					((x&OFFSET_MASK)<<OFFSET_SHIFT)
-#define GAIN_SET_DATA(x)					(x&GAIN_MASK)
-
-// Get
-#define OFFSET_GET_DATA(x)					((x>>OFFSET_SHIFT)&OFFSET_MASK)
-#define GAIN_GET_DATA(x)					(x&GAIN_MASK)
 
 
 //----------------------------------------------------------------------------------
@@ -1435,15 +1413,11 @@ int acquisitionSetTrgSoftCount (void);
 
 // aoi.c
 int aoiInitialize (void);
-int aoiSetUpdate (int mode);
-int aoiGetUpdate (int *pMode);
 int aoiSetBitWidth (int bit);
 int irSetBitWidth (int bit);
 int aoiGetBitWidth (int *pBit);
 int irGetBitWidth (int *pBit);
 int cameraGetBitWidthGigE (int *pBit);
-int aoiSetPad (int x, int y);
-int aoiGetPad (int *pX, int *pY);
 int aoiSetPatternMain (int index);
 int aoiSetPattern (int index);
 int aoiGetPattern (int *pIndex);
@@ -1453,10 +1427,8 @@ int aoiSetPatternPosition (int mode);
 int aoiGetPatternPosition (int *pMode);
 int aoiSetXflip (int mode);
 int aoiGetXflip (int *pMode);
-int aoiGetShift (int bit, int *pShift);
-int aoiGetShift2 (int bit, int *pShift);
+int aoiGetShift12 (int bit, int *pShift);
 int aoiGetFlipX (int x, int *pFlipx);
-int aoiGetFlipX2 (int x, int *pFlipx, int flipMode);
 int aoiBinninCheckParam (int binning);
 int aoiBinningRegToSize (unsigned int data, int *pBinning);
 int aoiBinningSizeToReg (int binning, unsigned int *pData);
@@ -1561,7 +1533,6 @@ int cameraParamCustom (void);
 
 // cameraSave.c
 int cameraParamInitialize (void);
-int cameraParamInitialize2 (void);
 int cameraParamSetDefault (int userNum);
 int cameraParamSetSpectrumDefault (int userNum);
 int cameraParamUserAllWrite (int userNum);
@@ -1827,12 +1798,6 @@ int digitalIoGetUserOutput (int select, int *pValue);
 
 // digitalOffsetGain.c
 int dogInitialize (void);
-int dogSetUpdate (int mode);
-int dogGetUpdate (int *pMode);
-int dogSetOffsetGain (int offset1, int offset2, float gain);
-int dogGetOffsetGain (int *pOffset1, int *pOffset2, float *pGain);
-int dogGetOffsetMaxMin (int *pOffset1Min, int *pOffset1Max, int *pOffset2Min, int *pOffset2Max);
-int dogGetOffset1MaxMin (int *pOffset1Min, int *pOffset1Max);
 int dogGetOffset2MaxMin (int *pOffset2Min, int *pOffset2Max);
 int digitalSetGain (float gain);
 int digitalGetGain (float *pGain);
@@ -1842,9 +1807,6 @@ int digitalSetGainReg (unsigned int gain);
 int digitalGetGainReg (unsigned int *pGain);
 int digitalSetOffset (int offset);
 int digitalGetOffset (int *pOffset);
-int digitalSetOffset1 (int offset);
-int digitalGetOffset1 (int *pOffset);
-int opticalBlackSetInvert (int mode);
 
 // dma.c
 int dmaInitialize (void);
@@ -2007,9 +1969,9 @@ int encoderSetLineSelectMode (int mode);
 int encoderGetLineSelectMode (int *pMode);
 
 // ffc.c
-int ffcInitialize (unsigned int flashAdrs, unsigned int memAdrs, int mode);
-int ffcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, int mode);
-int ffcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, int mode, int userMode);
+int ffcInitialize (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode);
+int ffcInitializeAdmin (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode);
+int ffcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned int size, int mode, int userMode);
 int ffcRegInit (unsigned int adrs, unsigned int size, int mode, int select);
 int ffcSetAdjustParamZero (void);
 int ffcSetAdjustParam (void);
@@ -2023,8 +1985,8 @@ int ffcLoad (int ffcNum);
 int ffcLoadAdmin (int ffcNum);
 int ffcSave (int ffcNum, int memType);
 int ffcSaveAdmin (int ffcNum, int memType);
-int ffcGetParam (unsigned int *pMemAdrs, unsigned int *pSize, unsigned int *pDmaWait, int *pMode);
 int ffcGetMemAdrs (int ffcNum, int memType, unsigned int *pAdrs);
+int ffcGetMemSize(int ffcNum, unsigned int *pSize);
 int ffcGetFlashAdrs (int ffcNum, unsigned int *pAdrs);
 int ffcGetFlashAdrsAdmin (int ffcNum, unsigned int *pAdrs);
 int ffcGetNumFromMem (unsigned int memAdrs, int *pFfc);
@@ -2047,7 +2009,6 @@ int lfFfcDownloadBintoAscii (void *pAscii, void *pBinary, unsigned int *pSize);
 int ffcDataDownloadBin (int ffcNum, int mode);
 int lfFfcDownloadRegtoAscii (void *pAscii, void *pBinary, unsigned int *pSize);
 int ffcSetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pImageOffset, int *pImageGain);
-int ffcGetMemoryOffsetGain (int ffcNo, unsigned int memAdrs, unsigned short *pImageOffset, int *pImageGain);
 int ffcGetExtMemory (unsigned int extMemAdrs, unsigned int intMemAdrs);
 int ffcSetExtMemory (unsigned int extMemAdrs, unsigned int intMemAdrs);
 int ffcToFlash (unsigned int flashAdrs, unsigned int memAdrs, int size);
@@ -2093,6 +2054,8 @@ int ffcDataReplacement  (int lineStart, int lineSize, int ffcCorMode);
 int ffcDataReplacementFirst (int lineStart, int lineSize);
 int ffcGetReplacementLine (int *pLineStart, int lineSize, int ffcCorMode);
 int ffcGetReplacementLineFirst (int *pLineStart, int lineSize);
+int ffcSetRegData (int x, int y, unsigned int data);
+int ffcGetRegData (int x, int y, unsigned int *pData);
 
 // ffcAdjust.c
 int ffcBlack (FFC_PARAM ffcParam);
@@ -2247,16 +2210,10 @@ int i2cRead (int port, unsigned int slaveAdrs, unsigned int adrs, unsigned char 
 
 // intc.c
 int intcInitialize (void);
-int intcCpuAttention (int irq, int cpuID);
 
 // ipu.c
 int ipuFfcInitialize (void);
 int ipuDpcInitialize (void);
-int ipuSetGlobalInt (int mode);
-int ipuIntEnable (unsigned int data);
-int ipuIntDisable (unsigned int data);
-unsigned int ipuIntStatus (void);
-void ipuIntClear (unsigned int data);
 
 // kermit.c
 int kermitRecv (char *pBuffer, unsigned int size);
@@ -2499,8 +2456,6 @@ int fpgaRegMap (void);
 int roiSetSelector (int selector);
 int roiGetSelector (int *pSelector);
 int roiInitialize (void);
-int roiSetEnd (void);
-int roiGetErrStatus (unsigned int *pStat);
 int roiSetEntryCount (int count);
 int roiGetEntryCount (int *pCount);
 int roiSetValid (int valid);
@@ -2531,8 +2486,6 @@ int roiSetDmaResutore();
 int roiGetAreaGridOffset (int *pX, int *pY);
 int roiGetAreaWidthMax (int *pWidth);
 int roiGetAreaHeightMax (int *pWidth);
-int roiSetAdjustMode (int mode);
-int roiGetAdjustMode (int *pMode);
 int roiSetAreaFlag (int mode);
 int roiGetAreaFlag (int *pMode);
 int roiGetNoSelfValidCount (int selector, int *pCount);
@@ -2605,10 +2558,6 @@ int sensorGetGainX (float *pGain);
 int sensorSetXFlip (int mode);
 int sensorTpSetMode (int mode);
 int sensorTpGetMode (int *pMode);
-int sensorTpSetInc (unsigned char hInc, unsigned char vInc);
-int sensorTpGetInc (unsigned char *pHInc, unsigned char *pVInc);
-int sensorTpSetData (unsigned int data1, unsigned int data2);
-int sensorTpGetData (unsigned int *pData1, unsigned int *pData2);
 int sensorBitSetHide (int bit);
 int sensorSetHvGen (int mode);
 int sensorGetHvGen (int *pMode);

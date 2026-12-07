@@ -109,6 +109,7 @@ extern unsigned int *gpCameraCommonParameter;
 	#define CAMERA_SAVE_FFC_FLASH_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x18)		// FFC Flashアドレス
 	#define CAMERA_SAVE_FFC_NUMBER_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x20)		// FFC番号
 	#define CAMERA_SAVE_FFC_COR_MODE_ADRS					(CAMERA_SAVE_FFC_ADRS + 0x28)		// FFC補正モード
+	#define CAMERA_SAVE_FFC_SIZE_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x2C)		// FFC Size
 
 // DPC
 #define CAMERA_SAVE_DPC_ADRS								(0x0180)
@@ -137,6 +138,7 @@ extern unsigned int *gpCameraCommonParameter;
 	#define CAMERA_SAVE_AOI_XSIZE_ADRS						(CAMERA_SAVE_AOI_ADRS + 0x08)		// Xサイズ
 	#define CAMERA_SAVE_AOI_YSIZE_ADRS						(CAMERA_SAVE_AOI_ADRS + 0x10)		// Yサイズ
 	#define CAMERA_SAVE_AOI_8BIT_MODE_ADRS					(CAMERA_SAVE_AOI_ADRS + 0x18)		// 8bit変換モード
+	#define CAMERA_SAVE_AOI_XFLIP_ADRS						(CAMERA_SAVE_AOI_ADRS + 0x20)		// X Flip
 
 // Acquisition Control
 #define CAMERA_SAVE_ACQUISITION_ADRS						(0x0300)
@@ -355,10 +357,8 @@ extern unsigned int *gpCameraCommonParameter;
 // Offset/Gain
 #define CAMERA_SAVE_OG_ADRS									(0x0b80)
 #define CAMERA_SAVE_OG_SIZE									(0x40)
-	#define CAMERA_SAVE_OG_ENABLE_ADRS						(CAMERA_SAVE_OG_ADRS + 0x00)			// Offset/Gainイネーブル
-	#define CAMERA_SAVE_OG_OFFSET1_ADRS						(CAMERA_SAVE_OG_ADRS + 0x08)			// Offset 1st
-	#define CAMERA_SAVE_OG_GAIN_ADRS						(CAMERA_SAVE_OG_ADRS + 0x10)			// Gain
-	#define CAMERA_SAVE_OG_OFFSET2_ADRS						(CAMERA_SAVE_OG_ADRS + 0x18)			// Offset 2nd
+	#define CAMERA_SAVE_OG_OFFSET2_ADRS						(CAMERA_SAVE_OG_ADRS + 0x00)			// Offset 2nd
+	#define CAMERA_SAVE_OG_GAIN_ADRS						(CAMERA_SAVE_OG_ADRS + 0x08)			// Gain
 
 // Timing Generator Version2
 #define CAMERA_SAVE_TG_VERSION2_ADRS						(0x0BC0)

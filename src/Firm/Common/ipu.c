@@ -16,7 +16,6 @@
 #include "../Common/common.h"
 
 
-#if !defined(AXP_ABA001FIR_01) && !defined(AXP_ABA003FIR_01)
 //----------------------------------------------------------------------------------
 // externs
 //----------------------------------------------------------------------------------
@@ -38,15 +37,46 @@ int ipuFfcInitialize (void)
 	unsigned int adrs;
 	unsigned int ffcEnable, ffcMemAdrs, ffcSize, ffcFlash;
 	unsigned int ffcNum;
-	unsigned int ffcSelect;
 	unsigned int data32;
 	int ffcCorMode;
+
+//@@@1
+	unsigned char *ptr8;
+	unsigned char data8[3];
+	unsigned int ix,x,y;
+	int wMax = sensorWidth();
+	int hMax = sensorHeight();
+//@@@1
+	
 
 	//------------------------------------------------------------
 	// FFCメモリ領域クリア
 	//------------------------------------------------------------
-	memset ((void *)FFC_MEMORY_ADRS, 0, FFC_ALL_SIZE_FIRST);
+	DEBUG_PRINT_FORCE("FFC Mem Set Start\n");	//@@@1
+	//@@@1memset ((void *)FFC_MEMORY_ADRS, 0, FFC_ALL_SIZE_FIRST);
 
+//@@@1
+	data8[0] = 0x00;
+	data8[1] = 0x10;
+	data8[2] = 0x00;
+	for (y=0; y<hMax; y++)
+	{
+		ptr8 = (unsigned char *)(FFC_MEMORY_ADRS + y * FFC_WIDTH_DATA_ALIGH);
+		for (x=0; x<wMax; x++)
+		{
+			for (ix=0; ix<3; ix++, ptr8++)
+				*ptr8 = data8[ix];
+		}
+	}
+		
+	
+	DEBUG_PRINT_FORCE("FFC Mem Set End\n");	//@@@1
+
+	OUT32 (0x6c002008, FFC_MEMORY_ADRS);	//@@@1
+	OUT32 (0x6c00200c, 0x1010000);	//@@@1 2592*2056
+
+	//@@@1goto _DONE;
+//@@@1
 	//------------------------------------------------------------
 	// FFC補正モード初期化
 	//------------------------------------------------------------
@@ -68,16 +98,22 @@ int ipuFfcInitialize (void)
 	if ((adrs == 0) && (ffcEnable == 0))
 		ffcEnable = (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);	// Offset/Gain有効
 
-	// FFC Select
-	ffcSelect = FPGA_FFC_CTRL_GET_SELECT(ffcEnable);
-
 	// Offset & Gainのみ有効
-	ffcEnable &= (FPGA_FFC_CTRL_GAIN_SECOND_ENABLE_BIT | FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
+	ffcEnable &= (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
 
 	//------------------------------------------------------------
 	// FFCアドレス取得
 	//------------------------------------------------------------
 	ffcMemAdrs = FFC_MEMORY_ADRS;
+
+	//------------------------------------------------------------
+	// FFC Size取得
+	//------------------------------------------------------------
+	adrs = 0;
+	ffcSize = 0;
+	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_FFC_SIZE_ADRS, &adrs, &ffcSize);
+	if ((adrs == 0) && (ffcSize == 0))
+		ffcSize = CAMERA_HEIGHT_MAX * FFC_WIDTH_DATA_ALIGH;
 
 	//------------------------------------------------------------
 	// FFC番号取得
@@ -109,7 +145,7 @@ _FIRST_MODE:
 		cameraParamUserWriteMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_FFC_FLASH_ADRS, 0, ffcFlash);
 
 		// 通常機能有効
-		if ((status = ffcInitialize (ffcFlash, ffcMemAdrs, ffcEnable)) != AVAL_STATUS_SUCCESS)
+		if ((status = ffcInitialize (ffcFlash, ffcMemAdrs, ffcSize, ffcEnable)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 	}	
 	//--------------------------------------------------------------------------------
@@ -251,129 +287,6 @@ int ipuDpcInitialize (void)
 _DONE:
 	return (status);
 }
-#endif
 
-
-//**********************************************************************************
-//	Camera Global Interrupt設定
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		mode				：Global割り込み設定
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int ipuSetGlobalInt (int mode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data;
-
-	// Check data Parameter
-	if ((mode != MODE_ENABLE) && (mode != MODE_DISABLE))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "IPU Global Interrupt mode(%d) Parameter Error.\n", mode);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// グローバル割り込み取得
-	data = IN32 (FPGA_IPU_IRQ_CTRL_ADRS);
-
-	if (mode == MODE_ENABLE)
-		data |= FPGA_IPU_IRQ_CTRL_ENABLE_BIT;
-	else
-		data &= ~FPGA_IPU_IRQ_CTRL_ENABLE_BIT;
-
-	// グローバル割り込み設定
-	OUT32 (FPGA_IPU_IRQ_CTRL_ADRS, data);
-
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-//	割り込み有効
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		data					：割り込み許可(1=許可/0=何もしない)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int ipuIntEnable (unsigned int data)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int temp;
-
-	// 割り込みEnableレジスタ取得
-	//@@@1temp = IN32 (FPGA_CAMERA_IRQ_MASK_ADRS);
-
-	// 割り込みEnableレジスタ設定
-	temp |= data;
-	//@@@1OUT32 (FPGA_IPU_IRQ_MASK_ADRS, temp);
-
-	return (status);
-}
-
-
-//**********************************************************************************
-//	割り込み禁止
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		data					：割り込み禁止(1=禁止/0=何もしない)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS		：正常終了
-//		上記以外					：異常終了
-//==================================================================================
-int ipuIntDisable (unsigned int data)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	unsigned int temp;
-
-	// 割り込みEnableレジスタ取得
-	//@@@1temp = IN32 (FPGA_CAMERA_IRQ_MASK_ADRS);
-
-	// 割り込みEnableレジスタ設定
-	temp &= ~data;
-	//@@@1OUT32 (FPGA_IPU_IRQ_MASK_ADRS, temp);
-
-	return (status);
-}
-
-
-//**********************************************************************************
-//	割り込みステータス取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		-
-//	[ OUTPUT ]
-//		割り込みステータス
-//==================================================================================
-unsigned int ipuIntStatus (void)
-{
-	unsigned int data;
-
-	// 割り込みステータス取得
-	data = IN32 (FPGA_IPU_IRQ_STATUS_ADRS);
-
-	return (data);
-}
-
-
-//**********************************************************************************
-//	割り込みクリア
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		data					：割り込みクリアデータ
-//	[ OUTPUT ]
-//		割り込みステータス
-//==================================================================================
-void ipuIntClear (unsigned int data)
-{
-	// 割り込みクリア
-	OUT32 (FPGA_IPU_IRQ_STATUS_ADRS, data);
-}
 
 // eof

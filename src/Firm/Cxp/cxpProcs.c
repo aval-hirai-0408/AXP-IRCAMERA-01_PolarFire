@@ -1594,11 +1594,11 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			//------------------------------------------------------------
 			// Wait Ack
 			//------------------------------------------------------------
-			if ((adrs == FPGA_AOI_BITWIDTH_ADRS) 				||
-				(adrs == FPGA_XFLIP_CTRL_ADRS_FPGA)				||
+			if ((adrs == CameraPixelFormat) 		||
+				(adrs == CameraReverseX)			||
 				(adrs == SensorGradComp8BitConvert))
 			{
-				if (adrs == FPGA_AOI_BITWIDTH_ADRS)
+				if (adrs == CameraPixelFormat)
 				{
 					if ((status = cameraGetBitWidthGigE ((int *)&data1)) == AVAL_STATUS_SUCCESS)
 					{
@@ -1608,7 +1608,7 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 						}
 					}
 				}
-				else if (adrs == FPGA_XFLIP_CTRL_ADRS_FPGA)
+				else if (adrs == CameraReverseX)
 				{
 					if ((status = aoiGetXflip ((int *)&data1)) == AVAL_STATUS_SUCCESS)
 					{
@@ -1754,7 +1754,7 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			//------------------------------------------------------------
 			// Bit変更時の処理
 			//------------------------------------------------------------
-			if (adrs == FPGA_AOI_BITWIDTH_ADRS)
+			if (adrs == CameraPixelFormat)
 			{
 				int startMode = 0;
 
@@ -2190,14 +2190,14 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 		// WidthAddress取得
 		//------------------------------------------------------------
 		case WidthAddress:
-			*pData = FPGA_AOI_XSIZE_ADRS;
+			*pData = CameraWidth;
 			break;
 
 		//------------------------------------------------------------
 		// HeightAddress取得
 		//------------------------------------------------------------
 		case HeightAddress:
-			*pData = FPGA_AOI_YSIZE_ADRS;
+			*pData = CameraHeight;
 			break;
 
 		//------------------------------------------------------------
@@ -2225,7 +2225,7 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 		// PixelFormatAddress取得
 		//------------------------------------------------------------
 		case PixelFormatAddress:
-			*pData = FPGA_AOI_BITWIDTH_ADRS;
+			*pData = CameraPixelFormat;
 			break;
 
 		//------------------------------------------------------------
@@ -3027,7 +3027,7 @@ int cxpGetFifoSizeCount (int port, unsigned int *pCount)
 		goto _DONE;
 	}
 
-	// Fead Fifo Status
+	// Read Fifo Status
 	if ((status = cxpGetReadFifoStatus (port, &data)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 	

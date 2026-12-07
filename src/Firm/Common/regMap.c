@@ -42,19 +42,23 @@ int fpgaRegMap (void)
 
 	DEBUG_PRINT_FORCE("\n");
 	DEBUG_PRINT_FORCE("[Register]\n");
-	DEBUG_PRINT_FORCE("\n");
 
 	DEBUG_PRINT_FORCE("  PLIC                    : 0x%08x\n", MIV_PLIC_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  UART                    : 0x%08x\n", COREUARTAPB0_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  Generic                 : 0x%08x\n", FPGA_GENERIC_ADRS);
 	DEBUG_PRINT_FORCE("  SPI                     : 0x%08x\n", CORESPI_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  Timer                   : 0x%08x\n", CORETIMER0_BASE_ADDR);
-	DEBUG_PRINT_FORCE("  GPIO                    : 0x%08x\n", FPGA_GPIO_ADRS);
-	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", FPGA_DPC_ADRS);
 
 	DEBUG_PRINT_FORCE("  Sensor Image            : 0x%08x\n", FPGA_SENSOR_IMAGE_ADRS);
 	DEBUG_PRINT_FORCE("  Sensor Other            : 0x%08x\n", FPGA_SENSOR_OTHER_ADRS);
 	DEBUG_PRINT_FORCE("  Peltier                 : 0x%08x\n", FPGA_PELTIER_ADRS);
+	DEBUG_PRINT_FORCE("  GPIO                    : 0x%08x\n\n", FPGA_GPIO_ADRS);
+
+	DEBUG_PRINT_FORCE("  ROI                     : 0x%08x\n", FPGA_ROI_ADRS);
+	DEBUG_PRINT_FORCE("  FFC                     : 0x%08x\n", FPGA_FFC_ADRS);
+	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", FPGA_DPC_ADRS);
+	DEBUG_PRINT_FORCE("  LUT                     : 0x%08x\n", FPGA_LUT_ADRS);
+	DEBUG_PRINT_FORCE("  Digital Offset Gain     : 0x%08x\n\n", FPGA_DOG_ADRS);
 
 
 	DEBUG_PRINT_FORCE("  Acquisition Ctrl        : 0x%08x\n", GENICAM_ACQUISITION_CONTROL_ADRS);
@@ -72,25 +76,10 @@ int fpgaRegMap (void)
 	DEBUG_PRINT_FORCE("[DDR]\n");
 	DEBUG_PRINT_FORCE("  UserSet Common          : 0x%08x\n", gpCameraCommonParameter);
 	DEBUG_PRINT_FORCE("  UserSet Param           : 0x%08x\n", gpCameraUserParameter);
-	DEBUG_PRINT_FORCE("  UserSet Spectrum        : 0x%08x\n", gpCameraUserParameter);
 
 	DEBUG_PRINT_FORCE("  FFC                     : 0x%08x\n", FFC_MEMORY_ADRS);
 	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", DPC_MEMORY_ADRS);
 	
-#if 0//@@@1	
-	
-	DEBUG_PRINT_FORCE("  Version                 : 0x%08x\n", FPGA_VER_ADRS);
-
-	DEBUG_PRINT_FORCE("  GPIO                    : 0x%08x\n", FPGA_GPIO_ADRS);
-	DEBUG_PRINT_FORCE("  LED                     : 0x%08x\n", FPGA_LED_ADRS);
-
-	DEBUG_PRINT_FORCE("  Peltier                 : 0x%08x\n", FPGA_PELTIER_ADRS);
-	DEBUG_PRINT_FORCE("  FFC                     : 0x%08x\n", FPGA_FFC_ADRS);
-	DEBUG_PRINT_FORCE("  Digital Offset Gain     : 0x%08x\n", FPGA_DOG_ADRS);
-
-	DEBUG_PRINT_FORCE("  AOI                     : 0x%08x\n", FPGA_AOI_ADRS);
-	DEBUG_PRINT_FORCE("  DMA                     : 0x%08x\n", FPGA_DMA_ADRS);
-	DEBUG_PRINT_FORCE("  LUT                     : 0x%08x\n", FPGA_LUT_ADRS);
 
 #if defined (MODE_SENSOR_DRRS)
 	DEBUG_PRINT_FORCE("  DRRS                    : 0x%08x\n", FPGA_DRRS_ADRS);
@@ -128,7 +117,6 @@ int fpgaRegMap (void)
 	DEBUG_PRINT_FORCE("  DRRS Frame Buffer       : 0x%08x\n", DRRS_IMG_MEMORY_ADRS);
 #endif
 
-#endif //@@@1
 	DEBUG_PRINT_FORCE("\n");
 
 	return (status);
