@@ -102,6 +102,7 @@ int roiInitialize (void)
 	int width, height;
 	int valid;
 	int count;
+	unsigned int data32;
 #if defined(MODE_SPECTRUM)
 	int spectrumOffset = 0;
 #endif
@@ -110,9 +111,6 @@ int roiInitialize (void)
 	
 	// セレクタ初期化
 	OUT32 (FIRM_DATA_ROI_SELECTOR_ADRS, ROI_SELECTOR_MIN);
-
-	// Area Mode初期化
-	OUT32 (FIRM_DATA_ROI_AREA_MODE_ADRS, ROI_AREA_MODE_DEFAULT_SIZE);
 
 	// Save Restore Flag初期化
 	OUT32 (FIRM_DATA_ROI_SAVE_RESTORE_ADRS, 0);
@@ -138,6 +136,11 @@ int roiInitialize (void)
 
 	// ROI Count設定
 	roiSetEntryCount (1);
+
+	// Sensor Effective Margine
+	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS);
+	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_MASK<<FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_SHIFT);
+	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS, data32);
 
 	//--------------------------------------------------------------------------------
 	// Register Data Restore(Height)
@@ -416,15 +419,11 @@ int aoiSetWidth (int size)
 	int rOffset, rSize;
 	int offset;
 	int valid;
-	int binnningNum = 1;
+	int binningNum = 1;
 #if defined (MODE_CXP)
 	int cxpPort = 0;
 #endif
-	int binningNum;
 
-	//@@@1OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, size);
-	//@@@1OUT32(FPGA_CXP_S0_DSIZE_ADRS, (size/4));
-	
 	// Width Min取得
 	widthMinSize = WidthMin();
 
@@ -432,10 +431,10 @@ int aoiSetWidth (int size)
 	widthMaxSize = WidthMax();
 
 #if defined(MODE_BINNING)
-	if ((status = aoiGetBinningX (&binnningNum)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetBinningX (&binningNum)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	size *= binnningNum;
+	size *= binningNum;
 #endif
 
 	// Check size Parameter
@@ -497,8 +496,8 @@ int aoiSetWidth (int size)
 	if (gInterFaceID == INTERFACE_CXP)
 	{
 		#if defined(MODE_BINNING)
-		size /= binnningNum;
-		offset /= binnningNum;
+		size /= binningNum;
+		offset /= binningNum;
 		#endif // #if defined(MODE_BINNING)
 
 		// CXP Port取得
@@ -515,6 +514,10 @@ int aoiSetWidth (int size)
 	}
 #endif
 
+	//@@@1
+	// Check Stream Packet Size
+	cxpCheckStreamPacketSize ();
+	//@@@1
 _DONE:
 	return (status);
 }
@@ -539,11 +542,6 @@ int aoiGetWidth (int *pSize)
 	int binningNum = 1;
 #endif
 
-	//@@@1
-	*pSize = IN32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS)&0xffff;
-	goto _DONE;
-	//@@@1
-	
 	// Check pSize Parameter
 	if (pSize == NULL)
 	{
@@ -859,10 +857,8 @@ int aoiSetHeight (int size)
 #endif
 	unsigned int totalSize;
 	unsigned int ffcSize, wMax;
+	unsigned int data32;
 
-
-	//@@@1OUT32 (FPGA_CXP_S0_YSIZE_OFFSET_ADRS, size);
-	
 	// Start Status
 	acquisitionGetStartFlag (&startMode);
 
@@ -886,7 +882,7 @@ int aoiSetHeight (int size)
 		goto _DONE;
 
 	// Height Min取得
-	heightMinSize = 0;
+	heightMinSize = ROI_HEIGHT_MIN;
 
 	// Height Max取得
 	heightMaxSize = HeightMax();
@@ -986,10 +982,10 @@ int aoiSetHeight (int size)
 	}
 
 	// オフセット格納
-	if (rOffset < IMG_HEIGHT_OFFSET)
-		rOffset = 0;
-	else
-		rOffset -= IMG_HEIGHT_OFFSET;
+	//@@@1if (rOffset < IMG_HEIGHT_OFFSET)
+	//@@@1rOffset = 0;
+	//@@@1else
+	//@@@1rOffset -= IMG_HEIGHT_OFFSET;
 
 	// オフセット設定
 	offset = rOffset;
@@ -1022,26 +1018,36 @@ int aoiSetHeight (int size)
 	if ((status = fpgaRoiGetCameraHeightTotalSize (&totalSize)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	// Set FFC DMA Size
 #if defined (MODE_FFC)
 	// Width Max
 	if ((status = roiGetAreaWidthMax (&wMax)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// 0.99999は桁上げ
-	ffcSize = (unsigned int)((double)((wMax * 3)/512) + 0.99999);
+	ffcSize = (unsigned int)((double)(((double)wMax * (double)FFC_OFFSET_GAIN_UNIT_SIZE)/512.0) + 0.99999);
 	ffcSize *= 512;
+	ffcSize *= size;
 	
-	DEBUG_PRINT_FORCE("FFC DMA Size = 0x%x\n", ffcSize);
-	
+	// Set FFC DMA Size
 	OUT32 (FPGA_FFC_DMA_SIZE_ADRS, ffcSize);
 #endif
 
-	// Set DPC DMA Size
 #if defined (MODE_DPC)
+	// Set DPC DMA Size
 	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, (totalSize * DPC_WIDTH_DATA_ALIGH));
 #endif
 
+	// Sensor Effective Margine @@@1
+	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS);
+	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_MASK<<FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_SHIFT);
+	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS, data32);
+
+	// Sensor Height
+	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS);
+	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
+	data32 |= (size << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
+	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS, data32);
+	
 #if defined (MODE_FRAMERATE_HIGH_SPEED)
 	if (hsMode == MODE_ENABLE)
 	{
@@ -1114,6 +1120,11 @@ int aoiSetHeight (int size)
 	}
 #endif
 
+	//@@@1
+	// Check Stream Packet Size
+	cxpCheckStreamPacketSize ();
+	//@@@1
+	
 _DONE:
 	if (startMode != 0)
 		acquisitionStart ();
@@ -1140,11 +1151,6 @@ int aoiGetHeight (int *pSize)
 #if defined(MODE_BINNING)
 	int binningNum = 1;
 #endif
-
-//@@@1
-	*pSize = IN32 (FPGA_CXP_S0_YSIZE_OFFSET_ADRS) & 0xffff;
-	goto _DONE;
-//@@@1
 
 	// Check pSize Parameter
 	if (pSize == NULL)
@@ -1239,16 +1245,14 @@ int aoiSetHeightOffset (int offset)
 		goto _DONE;
 	}
 
-	#if 0
 	// Check offset Align Parameters
-	if ((offset % ROI_FPGA_HEIGHT_OFFSET_ALIGH) != 0)
+	if ((offset % ROI_SENSOR_HEIGHT_OFFSET_ALIGH) != 0)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "Height Set Offset Align(%d) Parameter Error. Align = %d.\n", offset / binningNum, ROI_FPGA_HEIGHT_OFFSET_ALIGH);
+		sprintf (gLogMsgBuff, "Height Set Offset Align(%d) Parameter Error. Align = %d.\n", offset / binningNum, ROI_SENSOR_HEIGHT_OFFSET_ALIGH);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
-	#endif
 
 	// Get Selector
 	if ((status = roiGetSelector (&selector)) != AVAL_STATUS_SUCCESS)
@@ -1326,11 +1330,12 @@ int aoiGetHeightOffset (int *pOffset)
 		goto _DONE;
 
 	// オフセット格納
-	if (rOffset < IMG_HEIGHT_OFFSET)
-		tmpOffset = 0;
-	else
-		tmpOffset = rOffset - IMG_HEIGHT_OFFSET;
+	//@@@1if (rOffset < IMG_HEIGHT_OFFSET)
+		//@@@1tmpOffset = 0;
+	//@@@1else
+		//@@@1tmpOffset = rOffset - IMG_HEIGHT_OFFSET;
 
+	tmpOffset = rOffset;
 	*pOffset = tmpOffset;
 
 #if defined(MODE_BINNING)
@@ -1716,7 +1721,7 @@ _DONE:
 			else
 				valid = 1;
 
-			memRoiSetCameraHeight (selector2, rMemOffset[selector2], rMemSize[selector2], rMemSize[selector2]);
+			memRoiSetCameraHeight (selector2, rMemOffset[selector2], rMemSize[selector2], rMemValid[selector2]);
 		}
 
 		// Sensor Height
@@ -1840,19 +1845,19 @@ int roiHeightAdd (int selector, int yOffset, int ySize)
 			if (hsMode == MODE_ENABLE)
 			{
 				// FPGA Height設定
-				if ((status = fpgaRoiSetCameraHeight (i, yOffset, ySize, valid)) != AVAL_STATUS_SUCCESS)
+				if ((status = fpgaRoiSetCameraHeight (i, 0/*@@@1yOffset@@@1*/, ySize, valid)) != AVAL_STATUS_SUCCESS)
 					goto _DONE;
 			}
 			else
 			{
 				// FPGA Height設定
-				if ((status = fpgaRoiSetCameraHeight (i, yOffset+IMG_HEIGHT_OFFSET, ySize, valid)) != AVAL_STATUS_SUCCESS)
+				if ((status = fpgaRoiSetCameraHeight (i,0/*@@@1 yOffset+IMG_HEIGHT_OFFSET@@@1*/, ySize, valid)) != AVAL_STATUS_SUCCESS)
 					goto _DONE;
 			}
 #else
 
 			// FPGA Height設定
-			if ((status = fpgaRoiSetCameraHeight (i, yOffset+IMG_HEIGHT_OFFSET, ySize, valid)) != AVAL_STATUS_SUCCESS)
+			if ((status = fpgaRoiSetCameraHeight (i, 0/*@@@1yOffset+IMG_HEIGHT_OFFSET@@@1*/, ySize, valid)) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
 
 #endif
@@ -1930,7 +1935,7 @@ _NEXT:
 	}
 #else
 
-	if ((status = memRoiSetCameraHeight (selector, yOffset+IMG_HEIGHT_OFFSET, ySize, valid)) != AVAL_STATUS_SUCCESS)
+	if ((status = memRoiSetCameraHeight (selector, yOffset/*+IMG_HEIGHT_OFFSET@@@1*/, ySize, valid)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 #endif
@@ -2065,8 +2070,9 @@ int roiGetHeightIndex (int *pIndex, int yOffset, int ySize)
 	for (i=0; i<entryCount; i++)
 	{
 		// Height取得
-		if ((status = fpgaRoiGetCameraHeight (i, &rYOffset, &rYSize, &valid)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
+		//@@@1if ((status = fpgaRoiGetCameraHeight (i, &rYOffset, &rYSize, &valid)) != AVAL_STATUS_SUCCESS)
+        if ((status = memRoiGetCameraHeight (i, &rYOffset, &rYSize, &valid)) != AVAL_STATUS_SUCCESS)
+            goto _DONE;
 
 		// パラメータが一致?
 		if ((ySize == rYSize) && (yOffset == rYOffset))
@@ -3202,7 +3208,7 @@ int roiGetAreaGridOffset (int *pX, int *pY)
 		goto _DONE;
 
 //@@@1
-#if 0
+#if 1
 	// デフォルト領域ならば、オフセット付加
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 	{

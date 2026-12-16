@@ -18,6 +18,12 @@
 
 #if defined (MODE_VOLTAGE_IF_BOARD)
 //----------------------------------------------------------------------------------
+// defines
+//----------------------------------------------------------------------------------
+#define FPGA_VOLT_IF_LSB					(305.18)
+
+
+//----------------------------------------------------------------------------------
 // globals
 //----------------------------------------------------------------------------------
 int gBoardVoltStatus = 0;
@@ -35,50 +41,9 @@ int gBoardVoltStatus = 0;
 int voltIfInitialize (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
+
 	gBoardVoltStatus = status;
-	//@@@1
-	return (status);
-}
 
-
-//**********************************************************************************
-// Interface Board Check Volt Valid
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		-
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int voltIfCheckValid (void)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int i;
-	unsigned int data;
-
-	//@@@1
-	#if 0
-	for (i=0; i<FPGA_VOLT_IF_VALID_TIMEOUT; i++)
-	{
-		data = IN32(FPGA_VOLT_IF_VT_VALID_ADRS);
-
-		if (data & FPGA_VOLT_IF_VT_VALID_BIT)
-			break;
-
-		usDelay (1000);	// 1m
-	}
-
-	// Check Timeout
-	if (i >= FPGA_VOLT_IF_VALID_TIMEOUT)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_BOARD, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Volt Valid Timeout Error.\n");
-		goto _DONE;
-	}
-	#endif
-	//@@@1
-
-_DONE:
 	return (status);
 }
 
@@ -108,8 +73,9 @@ int voltIfGet5_0 (double *pData)
 
 	// Interface Board +5.0V Voltage取得
 	data = IN32 (FPGA_GPIO_VOLT0_ADRS);
-	dataD = (data >> 16) & 0x7fff;
-	*pData = dataD; 
+	dataD = (data >> 16) & FPGA_GPIO_VOLT_MASK;
+	*pData = dataD * FPGA_VOLT_IF_LSB * 22.523; 
+	*pData /= 1000000.0; 
 
 _DONE:
 	return (status);
@@ -141,8 +107,9 @@ int voltIfGet24_0 (double *pData)
 
 	// Interface Board +24.0V Voltage取得
 	data = IN32 (FPGA_GPIO_VOLT0_ADRS);
-	dataD = data & 0x7fff;
-	*pData = dataD; 
+	dataD = data & FPGA_GPIO_VOLT_MASK;
+	*pData = dataD * FPGA_VOLT_IF_LSB * 113.208; 
+	*pData /= 1000000.0; 
 
 _DONE:
 	return (status);
@@ -174,8 +141,9 @@ int voltIfGet1_8 (double *pData)
 
 	// Interface Board +1.8V Voltage取得
 	data = IN32 (FPGA_GPIO_VOLT1_ADRS);
-	dataD = (data >> 16) & 0x7fff;
-	*pData = dataD; 
+	dataD = (data >> 16) & FPGA_GPIO_VOLT_MASK;
+	*pData = dataD * FPGA_VOLT_IF_LSB; 
+	*pData /= 1000000.0; 
 
 _DONE:
 	return (status);
@@ -207,8 +175,10 @@ int voltIfGet3_3 (double *pData)
 
 	// Interface Board +3.3V Voltage取得
 	data = IN32 (FPGA_GPIO_VOLT1_ADRS);
-	dataD = data & 0x7fff;
-	*pData = dataD; 
+	dataD = data & FPGA_GPIO_VOLT_MASK;
+	*pData = dataD * FPGA_VOLT_IF_LSB; 
+	*pData /= 1000000.0; 
+	*pData += 2.5; 
 
 _DONE:
 	return (status);
@@ -240,8 +210,9 @@ int voltIfGet1_25 (double *pData)
 
 	// Interface Board +1.25V Voltage取得
 	data = IN32 (FPGA_GPIO_VOLT2_ADRS);
-	dataD = data & 0x7fff;
-	*pData = dataD; 
+	dataD = data & FPGA_GPIO_VOLT_MASK;
+	*pData = dataD * FPGA_VOLT_IF_LSB; 
+	*pData /= 1000000.0; 
 
 _DONE:
 	return (status);
@@ -283,6 +254,12 @@ int voltIfBoardShow (void)
 			DEBUG_PRINT_FORCE ("   +1.8V                     %.3f [v]\n\n",data);
 		else
 			DEBUG_PRINT_FORCE ("   +1.8V                     Error\n\n");
+
+		// +3.3V Voltage取得
+		if ((status = voltIfGet3_3 (&data)) == AVAL_STATUS_SUCCESS)
+			DEBUG_PRINT_FORCE ("   +3.3V                     %.3f [v]\n\n",data);
+		else
+			DEBUG_PRINT_FORCE ("   +3.3V                     Error\n\n");
 
 		// +1.25V Voltage取得
 		if ((status = voltIfGet1_25 (&data)) == AVAL_STATUS_SUCCESS)

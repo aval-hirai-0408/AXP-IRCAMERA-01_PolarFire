@@ -44,7 +44,6 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x70)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x78)
 
-
 	//------------------------------------------------------------------------------------------
 	// Peltier
 	//------------------------------------------------------------------------------------------
@@ -80,15 +79,16 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserve(0xF8)
 
 
-#if 0	//@@@1
 	//------------------------------------------------------------------------------------------
 	// FFC
 	//------------------------------------------------------------------------------------------
+#if defined (MODE_FFC)
+
 	{FPGA_FFC_CTRL_ADRS, 						FFC_DEFAULT_MODE,	 		CAMERA_SAVE_MODE_DATA},			// FFCイネーブル(0x100)
 	{0x00, 										FLASH_FFC0_ADRS,		 	CAMERA_SAVE_MODE_WRITE_OTHER},	// FFC Flashアドレス(特殊)(0x108)
 	{0x00, 										FFC_DEFAULT_NUMBER,		 	CAMERA_SAVE_MODE_WRITE_OTHER},	// FFC 番号(特殊)(0x110)
 	{FIRM_DATA_FFC_CORECTION_MODE_ADRS, 		FFC_CORMODE_DEFAULT,		CAMERA_SAVE_MODE_DATA},			// FFC補正モード(0x118)
-	{FPGA_FFC_DMA_SIZE_ADRS, 					0x00,						CAMERA_SAVE_MODE_REG_REF},		// FFC Size(0x120)
+	{FPGA_FFC_DMA_SIZE_ADRS, 					FFC_DEFAULT_SIZE,			CAMERA_SAVE_MODE_DATA},		// FFC Size(0x120)
 
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x128)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x130)
@@ -101,12 +101,13 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x168)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x170)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x178)
-#else	//@@@1
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x120)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x128)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x130)
-	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x138)
-	
+
+#else	// #if defined (MODE_FFC)
+
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x100)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x108)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x110)
+	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x118)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x120)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x128)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x130)
@@ -119,8 +120,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x168)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x170)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x178)
-	
-#endif //@@@1
+
+#endif // #if defined (MODE_FFC)
 
 
 	//------------------------------------------------------------------------------------------
@@ -129,8 +130,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 #if defined (MODE_DPC)
 	{FPGA_DPC_CTRL_ADRS, 						DPC_DEFAULT_MODE, 			CAMERA_SAVE_MODE_DATA},			// DPCイネーブル(0x180)
 	{FPGA_DPC_DMA_ADRS,		 					DPC_MEMORY_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPCアドレス(0x188)
-	//@@@1{FPGA_DPC_DMA_SIZE_ADRS, 					0x00, 						CAMERA_SAVE_MODE_REG_REF},		// DPCサイズ(0x190)
-	{FPGA_DPC_DMA_SIZE_ADRS, 					(2056*512), 						CAMERA_SAVE_MODE_DATA},		// DPCサイズ(0x190)
+	{FPGA_DPC_DMA_SIZE_ADRS, 					0x00, 						CAMERA_SAVE_MODE_REG_REF},		// DPCサイズ(0x190)
 	{0x00,										FLASH_DPC_ADRS, 			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC Flashアドレス(特殊)(0x198)
 	{0x00, 										DPC_FACTORY_NUMBER,			CAMERA_SAVE_MODE_WRITE_OTHER},	// DPC 番号(特殊)(0x1a0)
 	{CAMERA_SAVE_RESERVE, 						0x00, 						CAMERA_SAVE_MODE_NONE},			// Reserve(0x1a8)
@@ -170,8 +170,8 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	//------------------------------------------------------------------------------------------
 	// LUT
 	//------------------------------------------------------------------------------------------
-#if 0//@@@1
-//@@@1#if defined (MODE_LUT)
+#if defined (MODE_LUT)
+
 	{FPGA_LUT_CTRL_ADRS, 						0x00, 						CAMERA_SAVE_MODE_REG_REF},		// LUTイネーブル(0x200)
 	{0x00, 										LUT_DEFAULT_BIN_THRESHOLD, 	CAMERA_SAVE_MODE_WRITE_OTHER},	// LUT1 2値化しきい値(特殊)(0x208)
 	{0x00, 										LUT_DEFAULT_BIN_THRESHOLD, 	CAMERA_SAVE_MODE_WRITE_OTHER},	// LUT2 2値化しきい値(特殊)(0x210)
@@ -219,7 +219,7 @@ SAVE_PARAM_MODE saveParamDataList[] = {
 	{FPGA_ROI_CAMERA_Y_ADRS, 					DEFAULT_ROI_HEIGHT0,		CAMERA_SAVE_MODE_DATA},			// Yサイズ(0x290)
 	{FIRM_DATA_BIT8_CONVERT_MODE, 				0x01,						CAMERA_SAVE_MODE_DATA},			// Bit8 Convert Mode(0x298)
 	{FPGA_XFLIP_CTRL_ADRS,		 				0x00,						CAMERA_SAVE_MODE_REG_REF},		// XFLIP(0x2a0)
-	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2a8)
+	{FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS, 0x00,					CAMERA_SAVE_MODE_REG_REF},		// Sensor Height(0x2a8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b0)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2b8)
 	{CAMERA_SAVE_RESERVE, 						0x00,						CAMERA_SAVE_MODE_NONE},			// Reserved(0x2c0)

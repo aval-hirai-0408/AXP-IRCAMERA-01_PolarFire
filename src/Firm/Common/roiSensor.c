@@ -231,7 +231,7 @@ int sensorRoiGetWidth (int selector, int *pOffset, int *pSize, int *pValid)
 	*pSize = (int)(((dataH & SENSOR_REG_ROI_WIDTH_SIZE_UPPER_MASK) << 8) | (dataL & SENSOR_REG_ROI_WIDTH_SIZE_LOWER_MASK));
 
 	// センサ実サイズを考慮
-	//*pSize -= IMG_WIDTH_OFFSET_SIZE;
+	*pSize -= IMG_HEIGHT_OFFSET;
 
 	// 有効／無効取得
 	if ((status = sensorRoiGetValid (selector, SENSOR_REG_ROI_WIDTH_VALID, pValid)) != AVAL_STATUS_SUCCESS)
@@ -342,6 +342,8 @@ int sensorRoiSetHeight (int selector, int offset, int size, int valid)
 		goto _DONE;
 	}
 
+	offset += IMG_HEIGHT_OFFSET;
+	
 	// DRRSモード取得
 	#if defined (MODE_SENSOR_DRRS)
 	if ((status = sensorGetDrrs (&drrsMode)) != AVAL_STATUS_SUCCESS)

@@ -26,7 +26,6 @@ double gFrameRateSave = 0;						// フレームレートオリジナル設定値
 unsigned int gExpTimeSave = 0;					// 露光時間オリジナル設定値
 int gAcquisitionMode = -1;						// Acquisition Mode
 int gBitSave = 0;								// Bit幅
-unsigned int gFfcSave = 0;						// FFCレジスタ設定
 unsigned int gDpcSave = 0;						// DPCレジスタ設定
 double gSensortTemp = -1;						// センサターゲット温度
 int ffcAdjustAllFlag = 0;
@@ -98,6 +97,15 @@ int ffcBlack (FFC_PARAM ffcParam)
 #endif
 	int startFlag = 0;
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa1\n");
+//@@@1
+
+	
+	//----------------------------------------------------------------------
+	// Parameter Check
+	//----------------------------------------------------------------------
+
 	// Check ffcNum Parameter
 	if ((ffcParam.ffcNo < FFC_NUMBER_MIN) || (ffcParam.ffcNo > FFC_NUMBER_MAX))
 	{
@@ -115,6 +123,9 @@ int ffcBlack (FFC_PARAM ffcParam)
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
+//@@@1
+DEBUG_PRINT_FORCE("aaa2\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// AcquisitionStop
@@ -125,6 +136,10 @@ int ffcBlack (FFC_PARAM ffcParam)
 	// 取り込み停止
 	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa3\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// Peltier実装状態確認
@@ -149,20 +164,24 @@ int ffcBlack (FFC_PARAM ffcParam)
 		goto _DONE;
 #endif
 
-	//----------------------------------------------------------------------
-	// FFC/DPCレジスタ保存
-	//----------------------------------------------------------------------
+//@@@1
+DEBUG_PRINT_FORCE("aaa4\n");
+//@@@1
 
-	// FFCレジスタ保存
-	gFfcSave = IN32 (FPGA_FFC_CTRL_ADRS);
-
+	//----------------------------------------------------------------------
 	// DPCレジスタ保存
+	//----------------------------------------------------------------------
 	dpcGetEnableMode ((int *)&gDpcSave);
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa5\n");
+//@@@1
+
 	//----------------------------------------------------------------------
-	// FFC & DPC Disable
+	// FFC設定(オフセット/ゲイン無効)
 	//----------------------------------------------------------------------
-	OUT32 (FPGA_FFC_CTRL_ADRS, 0);
+	if ((status = ffcSetMode (MODE_DISABLE, MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	// 移動平均モードの場合DPCは無効にしない
 #if defined (MODE_FFC_SHADING_LINE)
@@ -170,7 +189,13 @@ int ffcBlack (FFC_PARAM ffcParam)
 		goto _DPC_SKIP;
 #endif
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa6\n");
+//@@@1
+
+	//----------------------------------------------------------------------
 	// DPC Disable
+	//----------------------------------------------------------------------
 	if ((status = dpcSetEnableMode (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
@@ -178,6 +203,11 @@ int ffcBlack (FFC_PARAM ffcParam)
 _DPC_SKIP:
 #endif
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa7\n");
+//@@@1
+
+#if 0	//@@@1
 	//----------------------------------------------------------------------
 	// Binning 無効設定
 	//----------------------------------------------------------------------
@@ -188,12 +218,21 @@ _DPC_SKIP:
 	if((status = aoiSetBinningY (BINNING1)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #endif
+#endif //@@@1
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa8\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// Camera Parameter Save
 	//----------------------------------------------------------------------
 	if ((status = acquisitionParamSave ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa9\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// センサターゲット温度保存
@@ -206,11 +245,19 @@ _DPC_SKIP:
 	}
 #endif // MODE_PELTIER
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa10\n");
+//@@@1
+
 	//----------------------------------------------------------------------
 	// Digital Offset Gain保存
 	//----------------------------------------------------------------------
 	if ((status = dogParamSave ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa11\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// 黒レベル設定
@@ -233,11 +280,17 @@ _DPC_SKIP:
 	if ((status = digitalSetGain (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+#if 0	//@@@1
 	//----------------------------------------------------------------------
 	// ROI Area All設定
 	//----------------------------------------------------------------------
 	if ((status = roiSetDmaFull ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+#endif //@@@1
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa12\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// Bit幅設定
@@ -252,11 +305,16 @@ _DPC_SKIP:
 	ffcParam.bit = MODE_FFC_BIT;
 #endif
 
+
 	//----------------------------------------------------------------------
 	// Bit設定
 	//----------------------------------------------------------------------
 	if ((status = aoiSetBitWidth (ffcParam.bit)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa13\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// フレームレート
@@ -264,11 +322,19 @@ _DPC_SKIP:
 	if ((status = acquisitionSetFrameRate (ffcParam.frameRate)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa14\n");
+//@@@1
+
 	//----------------------------------------------------------------------
 	// 露光時間
 	//----------------------------------------------------------------------
 	if ((status = acquisitionSetExposure (ffcParam.exposure)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+//@@@1
+DEBUG_PRINT_FORCE("aaa15\n");
+//@@@1
 
 	//----------------------------------------------------------------------
 	// センサ温度設定
@@ -281,6 +347,10 @@ _DPC_SKIP:
 	}
 #endif
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa16\n");
+//@@@1
+
 	//----------------------------------------------------------------------
 	// フレームレート/露光時間を保存用に取得
 	//----------------------------------------------------------------------
@@ -290,11 +360,16 @@ _DPC_SKIP:
 	if ((status = acquisitionGetExposure (&gExpTimeBlackInfo)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+
 	//----------------------------------------------------------------------
 	// ゲインを保存用に取得
 	//----------------------------------------------------------------------
 	if ((status = digitalGetGainX (&gDigitalGainInfo)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+//@@@1
+DEBUG_PRINT_FORCE("aaa17\n");
+//@@@1
+
 
 	//----------------------------------------------------------------------
 	// 黒レベル最大値取得
@@ -327,11 +402,17 @@ _DPC_SKIP:
 	// 黒レベル設定
 	black_target = ffcParam.target;
 
+//@@@1
+DEBUG_PRINT_FORCE("aaa18\n");
+//@@@1
+
 	//----------------------------------------------------------------------
 	// センサ温度取得
 	//----------------------------------------------------------------------
 	peltierGetSensorTemp (&sensorTempBlackInfo);
 
+
+#if 0	//@@@1
 	//----------------------------------------------------------------------
 	// 画像取り込み開始
 	//----------------------------------------------------------------------
@@ -380,6 +461,7 @@ _DPC_SKIP:
 	// 平均値計算
 	//----------------------------------------------------------------------
 	calc_average_divider (pImageBlackAve, NUM_FFC_IMG_FOR_DETECT);
+#endif//@@@1
 
 	//----------------------------------------------------------------------
 	// FFCオフセット計算
@@ -387,6 +469,7 @@ _DPC_SKIP:
 	DEBUG_PRINT ("FFC Offset Check..\n");
 	if ((status = ffc_offset (pImageBlackAve, (unsigned short *)pImageOffset)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// データ並び替え
@@ -396,6 +479,7 @@ _DPC_SKIP:
 	// メモリアドレス取得
 	if ((status = ffcGetMemAdrs (ffcParam.ffcNo, ffcParam.memType, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// 外部メモリアドレス取得(1度外部メモリにデータを格納)
@@ -408,6 +492,7 @@ _DPC_SKIP:
 
 	// オフセットデータ設定
 	ffcSetMemoryOffsetGain (ffcParam.ffcNo, memAdrs, (unsigned short *)pImageOffset, (int *)NULL);
+
 
 	//----------------------------------------------------------------------
 	// 外部メモリアドレスから内部メモリアドレスにコピー(データを保持するために)
@@ -424,6 +509,7 @@ _DPC_SKIP:
 		if ((status = ffcGetExtMemory (memAdrs, intMemAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 	}
+
 
 	//----------------------------------------------------------------------
 	// 白レベル用に設定
@@ -453,9 +539,11 @@ _DPC_SKIP:
 	if ((status = digitalSetOffset (0)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+
 	// Digital Gain設定（レジスタ値）
 	if ((status = digitalSetGainReg (gDogGainReg)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// FFC黒レベル情報保存
@@ -527,7 +615,8 @@ _DONE:
 	//----------------------------------------------------------------------
 	// ROI Area Restore設定
 	//----------------------------------------------------------------------
-	roiSetDmaResutore ();
+	//@@@1roiSetDmaResutore ();
+
 
 	//----------------------------------------------------------------------
 	// Bit Restore設定
@@ -536,6 +625,7 @@ _DONE:
 	if (saveBit != -1)
 		aoiSetBitWidth (saveBit);
 #endif
+
 
 	//----------------------------------------------------------------------
 	// DPCレジスタ設定
@@ -591,6 +681,10 @@ int ffcWhite (FFC_PARAM ffcParam)
 #endif
 	int startFlag = 0;
 
+	//----------------------------------------------------------------------
+	// Check Parameter
+	//----------------------------------------------------------------------
+
 	// Check ffcNum Parameter
 	if ((ffcParam.ffcNo < FFC_NUMBER_MIN) || (ffcParam.ffcNo > FFC_NUMBER_MAX))
 	{
@@ -631,6 +725,7 @@ int ffcWhite (FFC_PARAM ffcParam)
 	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+
 	//----------------------------------------------------------------------
 	// Peltier実装状態確認
 	//----------------------------------------------------------------------
@@ -657,13 +752,6 @@ int ffcWhite (FFC_PARAM ffcParam)
 		goto _DONE;
 #endif
 
-	//----------------------------------------------------------------------
-	// FFC/DPCレジスタ保存
-	//----------------------------------------------------------------------
-
-	//----------------------------------------------------------------------
-	// FFC & DPC Disable
-	//----------------------------------------------------------------------
 
 	//----------------------------------------------------------------------
 	// 移動平均モードの場合DPCは無効にしない
@@ -672,6 +760,7 @@ int ffcWhite (FFC_PARAM ffcParam)
 	if (mvMode == MODE_ENABLE)
 		goto _DPC_SKIP;
 #endif
+
 
 	//----------------------------------------------------------------------
 	// DPC Disable
@@ -683,6 +772,7 @@ int ffcWhite (FFC_PARAM ffcParam)
 _DPC_SKIP:
 #endif
 
+#if 0	//@@@1
 	//----------------------------------------------------------------------
 	// Binning 無効設定
 	//----------------------------------------------------------------------
@@ -693,17 +783,15 @@ _DPC_SKIP:
 	if((status = aoiSetBinningY (BINNING1)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #endif
+#endif	//@@@1
+
 
 	//----------------------------------------------------------------------
-	// LUT 無効設定
+	// FFC設定(オフセットのみ有効)
 	//----------------------------------------------------------------------
+	if ((status = ffcSetMode (MODE_ENABLE, MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
-	//----------------------------------------------------------------------
-	// FFC設定
-	//----------------------------------------------------------------------
-
-	// FFCレジスタ設定(オフセットのみ有効)
-	OUT32 (FPGA_FFC_CTRL_ADRS, FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
 
 	//----------------------------------------------------------------------
 	// Bit幅設定
@@ -717,6 +805,7 @@ _DPC_SKIP:
 
 	ffcParam.bit = MODE_FFC_BIT;
 #endif
+
 
 	//----------------------------------------------------------------------
 	// Digital Offset Gain保存
@@ -732,13 +821,13 @@ _DPC_SKIP:
 	//----------------------------------------------------------------------
 
 	// 黒レベル目標値をレジスタから取得
-	ffcGetBlackTarget (&blackTarget);	// 黒レベルは設定されている事前提
+	//@@@1ffcGetBlackTarget (&blackTarget);	// 黒レベルは設定されている事前提
 
 #if defined (MODE_FFC_BIT_CALC)
 	if ((status = ffcGetBitCalc (&calc)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	blackTarget /= calc;
+	//@@@1blackTarget /= calc;
 #endif
 
 	// Digital Offset2設定
@@ -749,17 +838,21 @@ _DPC_SKIP:
 	if ((status = digitalSetGainReg (gDogGainReg)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+#if 0	//@@@1
 	//----------------------------------------------------------------------
 	// ROI Area All設定
 	//----------------------------------------------------------------------
 	if ((status = roiSetDmaFull ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+#endif //@@@1
+
 
 	//----------------------------------------------------------------------
 	// Camera Parameter Save
 	//----------------------------------------------------------------------
 	if ((status = acquisitionParamSave ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// センサターゲット温度保存
@@ -772,11 +865,13 @@ _DPC_SKIP:
 	}
 #endif
 
+
 	//----------------------------------------------------------------------
 	// Bit設定
 	//----------------------------------------------------------------------
 	if ((status = aoiSetBitWidth (ffcParam.bit)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// フレームレート
@@ -784,11 +879,13 @@ _DPC_SKIP:
 	if ((status = acquisitionSetFrameRate (ffcParam.frameRate)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+
 	//----------------------------------------------------------------------
 	// 露光時間
 	//----------------------------------------------------------------------
 	if ((status = acquisitionSetExposure (ffcParam.exposure)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// センサ温度設定
@@ -801,6 +898,7 @@ _DPC_SKIP:
 	}
 #endif
 
+
 	//----------------------------------------------------------------------
 	// フレームレート/露光時間を保存用に取得
 	//----------------------------------------------------------------------
@@ -810,11 +908,13 @@ _DPC_SKIP:
 	if ((status = acquisitionGetExposure (&expTimeWhiteInfo)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+
 	//----------------------------------------------------------------------
 	// ゲインを保存用に取得
 	//----------------------------------------------------------------------
 	if ((status = digitalGetGainX (&gDigitalGainInfo)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// 白レベル最大値取得
@@ -835,6 +935,7 @@ _DPC_SKIP:
 		goto _DONE;
 	}
 
+
 	//----------------------------------------------------------------------
 	// 移動平均モードは目標値を取得しない
 	//----------------------------------------------------------------------
@@ -842,6 +943,7 @@ _DPC_SKIP:
 	if (mvMode == MODE_ENABLE)
 		goto _NEXT;
 #endif
+
 
 	//----------------------------------------------------------------------
 	// 白レベル目標値設定
@@ -854,9 +956,11 @@ _DPC_SKIP:
 		goto _DONE;
 	}
 
+
 #if defined (MODE_FFC_SHADING_LINE)
 _NEXT:
 #endif
+
 
 #if defined (MODE_FFC_BIT_CALC)
 	if ((status = ffcGetBitCalc (&calc)) != AVAL_STATUS_SUCCESS)
@@ -866,11 +970,14 @@ _NEXT:
 	blackTarget *= calc;
 #endif
 
+
 	//----------------------------------------------------------------------
 	// センサ温度取得
 	//----------------------------------------------------------------------
 	peltierGetSensorTemp (&sensorTempWhiteInfo);
 
+
+#if 0//@@@1
 	//----------------------------------------------------------------------
 	// 画像取り込み開始
 	//----------------------------------------------------------------------
@@ -919,6 +1026,8 @@ _NEXT:
 	// 平均値計算
 	//----------------------------------------------------------------------
 	calc_average_divider (pImageWhiteAve, NUM_FFC_IMG_FOR_DETECT);
+#endif//@@1
+
 
 	//----------------------------------------------------------------------
 	// FFCゲイン計算
@@ -956,6 +1065,7 @@ _NEXT:
 	}
 #endif // #if !defined (MODE_FFC_SHADING_LINE)
 
+
 	//----------------------------------------------------------------------
 	// データ並び替え
 	//----------------------------------------------------------------------
@@ -964,6 +1074,7 @@ _NEXT:
 	// メモリアドレス取得
 	if ((status = ffcGetMemAdrs (ffcParam.ffcNo, ffcParam.memType, &memAdrs)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
 
 	//----------------------------------------------------------------------
 	// 外部メモリアドレス取得(1度外部メモリにデータを格納)
@@ -978,6 +1089,7 @@ _NEXT:
 
 	// ゲインデータ設定
 	ffcSetMemoryOffsetGain (ffcParam.ffcNo, memAdrs, (unsigned short *)NULL, (int *)pImageGain);
+
 
 	//----------------------------------------------------------------------
 	// 外部メモリアドレスから内部メモリアドレスにコピー(データを保持するために)
@@ -1040,7 +1152,7 @@ _DONE:
 	//--------------------------------------------------
 	// ROI Area Restore設定
 	//--------------------------------------------------
-	roiSetDmaResutore ();
+	//@@@1roiSetDmaResutore ();
 
 	//--------------------------------------------------
 	// Bit Restore設定
@@ -1590,6 +1702,7 @@ int ffcAdjustInfoBlackSave (int ffcNum, int userMode, FFCINFO ffcInfo)
 	unsigned int high, low;
 	unsigned long long temp64;
 	unsigned char *pBuffer = NULL;
+	unsigned char *pBufferSave = NULL;
 	unsigned int saveAdrs;
 	unsigned int size = FFC_NUM_FACTORY * FFC_SAVE_INFO_SIZE;
 	unsigned int flashAdrs;
@@ -1719,10 +1832,11 @@ int ffcAdjustInfoBlackSave (int ffcNum, int userMode, FFCINFO ffcInfo)
 	ffcInfo.frameRate = 0xffffffff;
 
 _DONE:
-#if defined (MODE_FLASH_WRITE_COPY)
+#if !defined (MODE_FLASH_WRITE_COPY)
 	if (pBuffer != NULL)
 		pBuffer -= QSPI_FLASH_WRITE_COPY_ADD_SIZE;
 #endif
+
 
 	// メモリ開放
 	if (pBuffer != NULL)
@@ -1878,7 +1992,7 @@ int ffcAdjustInfoWhiteSave (int ffcNum, int userMode, FFCINFO ffcInfo)
 	ffcInfo.frameRate = 0xffffffff;
 
 _DONE:
-#if defined (MODE_FLASH_WRITE_COPY)
+#if !defined (MODE_FLASH_WRITE_COPY)
 	if (pBuffer != NULL)
 		pBuffer -= QSPI_FLASH_WRITE_COPY_ADD_SIZE;
 #endif

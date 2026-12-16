@@ -105,8 +105,6 @@
 //#define MODE_UPDATE_ALL_MULTI				// Update All Multi
 //#define MODE_CXP_CRC_SOFT					// CoaxPress CRC Soft Mode
 
-#define MODE_INT	//@@@2
-
 
 //----------------------------------------------------------------------------------
 // Bit数
@@ -252,11 +250,11 @@
 #define HINTERVAL_CLOCK_10BIT_SINGLE_6_25G	(0x1B6)
 #define HINTERVAL_CLOCK_12BIT_SINGLE_6_25G	(0x203)
 
-#define HINTERVAL_CLOCK_8BIT_SINGLE_10_00G	(0x109)
+#define HINTERVAL_CLOCK_8BIT_SINGLE_10_00G	(0x107)
 #define HINTERVAL_CLOCK_10BIT_SINGLE_10_00G	(0x11F)
 #define HINTERVAL_CLOCK_12BIT_SINGLE_10_00G	(0x1E9)
 
-#define HINTERVAL_CLOCK_8BIT_SINGLE_12_50G	(0x109)
+#define HINTERVAL_CLOCK_8BIT_SINGLE_12_50G	(0x107)
 #define HINTERVAL_CLOCK_10BIT_SINGLE_12_50G	(0x11F)
 #define HINTERVAL_CLOCK_12BIT_SINGLE_12_50G	(0x1E9)
 
@@ -493,10 +491,10 @@
 #define FFC_DATA_NUM_ALIGN					(IMG_WIDTH*IMG_HEIGHT)
 
 // サイズ(単位バージョン)
-#define FFC_DATA_INTERVAL_SIZE				(0x14A0000)		// width*height*4をFlashのセクタサイズでAlign
+#define FFC_DATA_INTERVAL_SIZE				(0xF40000)		// width*height*3をFlashのセクタサイズでAlign
 
-// サイズ
-#define FFC_DATA_SIZE						(IMG_WIDTH*IMG_HEIGHT*4)		// FFCオフセットゲインデータサイズ
+// FFCオフセットゲインデータサイズ
+#define FFC_DATA_SIZE						(IMG_WIDTH*IMG_HEIGHT*FFC_OFFSET_GAIN_UNIT_SIZE)
 
 // FFC Upload/Download
 #define FFC_UPLOAD_SIZE						(128*1024*1024)
@@ -504,6 +502,12 @@
 
 // FFC Initialize Black Level Max
 #define FFC_BLACK_LEVEL_INIT_MAX			(4096)	// 14bit
+
+// FFC Gain Bit
+#define FFC_GAIN_BIT						(4096)
+
+// FFC Data Align
+#define FFC_OFFSET_GAIN_UNIT_SIZE			(3)
 
 
 //----------------------------------------------------------------------------------
@@ -571,6 +575,9 @@
 // ROI
 //----------------------------------------------------------------------------------
 
+// Height Min
+#define ROI_HEIGHT_MIN						(8)
+
 // Selector Number
 #define ROI_SELECTOR_MIN					(0)
 #define ROI_SELECTOR_MAX					(7)
@@ -600,18 +607,18 @@
 
 // Align Sensor
 #define ROI_SENSOR_WIDTH_OFFSET_ALIGH		(8)
-#define ROI_SENSOR_WIDTH_SIZE_ALIGH			(4)
-#define ROI_SENSOR_HEIGHT_OFFSET_ALIGH		(8)
-#define ROI_SENSOR_HEIGHT_SIZE_ALIGH		(8)
+#define ROI_SENSOR_WIDTH_SIZE_ALIGH			(8)
+#define ROI_SENSOR_HEIGHT_OFFSET_ALIGH		(4)
+#define ROI_SENSOR_HEIGHT_SIZE_ALIGH		(4)
 
 // Align FPGA
-#define ROI_FPGA_WIDTH_OFFSET_ALIGH			(32)
+#define ROI_FPGA_WIDTH_OFFSET_ALIGH			(16)
 #define ROI_FPGA_WIDTH_SIZE_ALIGH			(32)
-#define ROI_FPGA_HEIGHT_OFFSET_ALIGH		(4)
-#define ROI_FPGA_HEIGHT_SIZE_ALIGH			(4)
+#define ROI_FPGA_HEIGHT_OFFSET_ALIGH		(1)
+#define ROI_FPGA_HEIGHT_SIZE_ALIGH			(1)
 
 // CXP Height Aligh
-#define CXP_HEIGHT_ALIGH					(4)
+#define CXP_HEIGHT_ALIGH					(1)
 
 // Sensor DPC Adjust
 #define IMG_WIDTH_DPC_ADJUST_OFFSET			(2)
@@ -820,9 +827,10 @@
 #define PELTIER_POWER_LEVEL					(PELTIER_POWER_LEVEL_HIGH)
 
 // FFC/DPC
-#define FFC_DEFAULT_MODE					(0x11)
+#define FFC_DEFAULT_MODE					(0x7)
 #define DPC_DEFAULT_MODE					(0x01)
 #define FFC_CORMODE_DEFAULT					(1)
+#define FFC_DEFAULT_SIZE					(0xF00000)	// 2560x2048の時(pitch=ceil(Width×3/512)×512 x Height)
 
 #define DPC_DMA_SIZE_DEFAULT				(2056 * DPC_WIDTH_DATA_ALIGH)
 
@@ -843,11 +851,11 @@
 #define DEFAULT_EXPOSURE_TIME2				(10000)
 
 // Bit
-//@@@1#define DEFAULT_BIT							(12)
-//@@@1#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_12BIT)
+#define DEFAULT_BIT							(12)
+#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_12BIT)
 
-#define DEFAULT_BIT							(8)
-#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_8BIT)
+//@@@1#define DEFAULT_BIT							(8)
+//@@@1#define DEFAULT_BIT_FPGA					(FPGA_SENSOR_IMG_CTRL_8BIT)
 
 // Acquisition Mode
 #define DEFAULT_ACQUISITION_MODE			(2)		// Infinity
@@ -859,12 +867,12 @@
 #define USER_SELECTOR_DEFAULT				(3)
 
 // ROI Width
-//#define DEFAULT_ROI_WIDTH0				(0x00000a00)	// Offset=0  / Size=2560
-#define DEFAULT_ROI_WIDTH0					(0x00000a20)	// Offset=0  / Size=2592	//@@@1
+#define DEFAULT_ROI_WIDTH0					(0x00000a00)	// Offset=0  / Size=2560
+//#define DEFAULT_ROI_WIDTH0				(0x00000a20)	// Offset=0  / Size=2592	//@@@1
 
 // ROI Height
-//#define DEFAULT_ROI_HEIGHT0					(0x00080800)
-#define DEFAULT_ROI_HEIGHT0					(0x00000808)	//@@@1
+#define DEFAULT_ROI_HEIGHT0					(0x00000800)
+//#define DEFAULT_ROI_HEIGHT0				(0x00000808)	//@@@1
 
 // Timing Generator
 #define DEFAULT_TG_TGSE						(SENSOR_TGSE)

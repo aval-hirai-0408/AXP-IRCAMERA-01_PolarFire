@@ -52,7 +52,7 @@ int lutInitialize (void)
 	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "LUT Initialize\n");
 
 	// LUT Disable
-	lutSetEnable (LUT_SELECT1, LUT_DISABLE);
+	lutSetEnable (LUT_SELECT1, MODE_DISABLE);
 
 	// LUT1 2値化しきい値取得
 	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_LUT1_BIN_THRESHOLD_ADRS, &adrs, &data);
@@ -179,17 +179,17 @@ int lutSetMode (int lutMode)
 	if (lutMode == LUT_MODE_DISABLE)
 	{
 		select = LUT_SELECT1;
-		mode = LUT_DISABLE;
+		mode = MODE_DISABLE;
 	}
 	else if (lutMode == LUT_MODE1)
 	{
 		select = LUT_SELECT1;
-		mode = LUT_ENABLE;
+		mode = MODE_ENABLE;
 	}
 	else if (lutMode == LUT_MODE2)
 	{
 		select = LUT_SELECT2;
-		mode = LUT_ENABLE;
+		mode = MODE_ENABLE;
 	}
 	else
 	{
@@ -234,7 +234,7 @@ int lutGetMode (int *pLutMode)
 	if ((status = lutGetEnable (&select, &mode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	if (mode == LUT_ENABLE)
+	if (mode == MODE_ENABLE)
 	{
 		if (select == LUT_SELECT1)
 			*pLutMode = LUT_MODE1;
@@ -276,23 +276,23 @@ int lutSetEnable (int select, int mode)
 	}
 
 	// Check mode Parameter
-	if ((mode != LUT_ENABLE) && (mode != LUT_DISABLE))
+	if ((mode != MODE_ENABLE) && (mode != MODE_DISABLE))
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_LUT, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "LUT Enable mode(%d) Parameter Error.(Disable:%d / Enable:%d)\n", mode, LUT_DISABLE, LUT_ENABLE);
+		sprintf (gLogMsgBuff, "LUT Enable mode(%d) Parameter Error.(Disable:%d / Enable:%d)\n", mode, MODE_DISABLE, MODE_ENABLE);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
 		goto _DONE;
 	}
 
 	// LUT有効/無効設定
-	if (mode == LUT_ENABLE)
+	if (mode == MODE_ENABLE)
 		data = FPGA_LUT_CTRL_ENABLE_BIT;
 	else
 		data = 0;
 
 	// LUT有効/無効設定
-	if (select == LUT_SELECT2)
-		data |= FPGA_LUT_CTRL_SELECT_BIT;
+	//if (select == LUT_SELECT2)
+		//data |= FPGA_LUT_CTRL_SELECT_BIT;
 
 	// LUT設定
 	OUT32 (FPGA_LUT_CTRL_ADRS, data);
@@ -338,15 +338,15 @@ int lutGetEnable (int *pSelect, int *pMode)
 
 	// LUT有効/無効状態取得
 	if (data & FPGA_LUT_CTRL_ENABLE_BIT)
-		*pMode = LUT_ENABLE;
+		*pMode = MODE_ENABLE;
 	else
-		*pMode = LUT_DISABLE;
+		*pMode = MODE_DISABLE;
 
 	// LUT番号取得
-	if ((data & FPGA_LUT_CTRL_SELECT_BIT) == 0)
+	//if ((data & FPGA_LUT_CTRL_SELECT_BIT) == 0)
 		*pSelect = LUT_SELECT1;
-	else
-		*pSelect = LUT_SELECT2;
+	//else
+		//*pSelect = LUT_SELECT2;
 
 _DONE:
 	return (status);
@@ -1392,18 +1392,18 @@ int lutLoadData (int select)
 	}
 
 	// Load
-	if (select == LUT_SELECT1)
-	{
+	//if (select == LUT_SELECT1)
+	//{
 		// LUT1 data Form Flash
 		if ((status = lutGetFlash (LUT_SELECT1, (unsigned int *)FPGA_LUT_MEM1_ADRS, LUT_DATA_SIZE)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-	}
-	else
-	{
+	//}
+	//else
+	//{
 		// LUT2 data Form Flash
-		if ((status = lutGetFlash (LUT_SELECT2, (unsigned int *)FPGA_LUT_MEM2_ADRS, LUT_DATA_SIZE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
+		//if ((status = lutGetFlash (LUT_SELECT2, (unsigned int *)FPGA_LUT_MEM2_ADRS, LUT_DATA_SIZE)) != AVAL_STATUS_SUCCESS)
+			//goto _DONE;
+	//}
 
 	// キャッシュFlash
 	cacheFlush ();
@@ -1445,10 +1445,10 @@ int lutGetMemAdrs (int select, unsigned int *pAdrs)
 	}
 
 	// Get LUT table Address
-	if (select == LUT_SELECT1)
+	//if (select == LUT_SELECT1)
 		*pAdrs = FPGA_LUT_MEM1_ADRS;
-	else
-		*pAdrs = FPGA_LUT_MEM2_ADRS;
+	//else
+		//*pAdrs = FPGA_LUT_MEM2_ADRS;
 
 _DONE:
 	return (status);
@@ -1569,13 +1569,13 @@ int lutGetTablInterval (int bit, unsigned int *pSize)
 
 	// データサイズ取得
 	if (bit == 8)
-		*pSize = PIXEL_SIZE_MAX / PIXEL_8_SIZE;
+		*pSize = LUT_PIXEL_SIZE_MAX / PIXEL_8_SIZE;
 	else if  (bit == 10)
-		*pSize = PIXEL_SIZE_MAX / PIXEL_10_SIZE;
+		*pSize = LUT_PIXEL_SIZE_MAX / PIXEL_10_SIZE;
 	else if  (bit == 12)
-		*pSize = PIXEL_SIZE_MAX / PIXEL_12_SIZE;
+		*pSize = LUT_PIXEL_SIZE_MAX / PIXEL_12_SIZE;
 	else if  (bit == 14)
-		*pSize = PIXEL_SIZE_MAX / PIXEL_14_SIZE;
+		*pSize = LUT_PIXEL_SIZE_MAX / PIXEL_14_SIZE;
 	else
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_LUT, AVAL_STATUS_INVALID_PARAMETER);

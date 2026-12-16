@@ -219,20 +219,10 @@ int tgSetTgse (unsigned int data)
 		goto _DONE;
 	}
 
-	// Start Status
-	//@@@1acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	//@@@1if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-
 	// Set TGSE
 	tgSetReg2 (FPGA_TG_TGSE_ADRS, (data & FPGA_TG_TGSE_MASK));
 
 _DONE:
-	// Start?
-	//@@@1if (startMode != 0)
-		//@@@1acquisitionStart ();
 
 	return (status);
 }
@@ -325,21 +315,10 @@ int tgSetTges (unsigned int data)
 		goto _DONE;
 	}
 
-	// Start Status
-	//@@@1acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	//@@@1if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-
 	// Set TGES
 	tgSetReg2 (FPGA_TG_TGES_ADRS, (data & FPGA_TG_TGES_MASK));
 
 _DONE:
-	// Start?
-	//@@@1if (startMode != 0)
-		//@@@1acquisitionStart ();
-
 	return (status);
 }
 
@@ -426,21 +405,10 @@ int tgSetTgpd (unsigned int data)
 		goto _DONE;
 	}
 
-	// Start Status
-	//@@@1acquisitionGetStartFlag (&startMode);
-
-	// 取り込み停止
-	//@@@1if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-
 	// Set TGPD
 	tgSetReg2 (FPGA_TG_TGPD_ADRS, (data & FPGA_TG_TGPD_MASK));
 
 _DONE:
-	// Start?
-	//@@@1if (startMode != 0)
-		//@@@1acquisitionStart ();
-
 	return (status);
 }
 

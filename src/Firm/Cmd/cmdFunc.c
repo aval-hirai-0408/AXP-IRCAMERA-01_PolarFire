@@ -1175,4 +1175,74 @@ int cmdFuncDebugHelp (void *str)
 	return (AVAL_STATUS_SUCCESS);
 }
 
+
+//**********************************************************************************
+//	Flash Device Show
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdFlashDevice (void *str)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int argc;
+	char devName[8];
+
+	// Get Argument
+	argc = cmdCheckArg ((char *)str);
+
+	// Help?
+	if (argc == 2)
+	{
+		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
+		{
+			cmdFlashDeviceHelp (NULL);
+			goto _DONE;
+		}
+	}
+
+	if (argc == 1)
+	{
+		if ((status = qspiFlashGetFlashDevName(devName)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+	
+		DEBUG_PRINT_FORCE("%s ", devName);
+	}
+	else
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_ARGUMENT);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
+		goto _DONE;
+	}
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	Flash Device Show Help
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdFlashDeviceHelp (void *str)
+{
+	DEBUG_PRINT_FORCE ("\n");
+	DEBUG_PRINT_FORCE ("[Set]\n");
+	DEBUG_PRINT_FORCE ("  Function          : debug.\n");
+	DEBUG_PRINT_FORCE ("  Command           : debug\n");
+	DEBUG_PRINT_FORCE ("  Input  Param      : none\n");
+	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
+	DEBUG_PRINT_FORCE ("\n");
+
+	return (AVAL_STATUS_SUCCESS);
+}
+
 // eof

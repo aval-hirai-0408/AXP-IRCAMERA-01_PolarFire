@@ -371,13 +371,6 @@ void cmdCharGet (char *buff)
 			}
 			else if (gInterFaceID == INTERFACE_CXP)
 			{
-				#if  0//@@@1
-				//------------------------------------------------------------
-				// Link Status制御
-				//------------------------------------------------------------
-				cxpLedLinkState (&linkStatus);
-				#endif //@@@1
-
 				//------------------------------------------------------------
 				// CXPコマンド処理
 				//------------------------------------------------------------
@@ -431,11 +424,7 @@ void cmdCharGet (char *buff)
 			if (fiftCount == 0)
 			{
 				// Sleep
-				//@@@2
-				#if defined (MODE_INT)
 				cpu_wfi();
-				#endif
-				//@@@2
 			}
 			
 			// Enable Enable

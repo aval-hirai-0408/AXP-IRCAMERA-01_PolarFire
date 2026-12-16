@@ -64,10 +64,10 @@ int gigeCmdFirmUpload (unsigned int flashAdrs, unsigned char *pBuffer, unsigned 
 	pUpdatePtr = (unsigned char *)pBuffer;
 	updateSize = size;
 
-	//@@@@@@@@@@@@@@@@
-	consoleSetMode(1);
+	//@@@1
+	//consoleSetMode(1);
 	DEBUG_PRINT_FORCE("UnComp!!!!!!!!!!\n");
-	//@@@@@@@@@@@@@@@@
+	//@@@1
 
 	// 圧縮データ?
 #ifdef COMPRESS_MODE
@@ -93,9 +93,9 @@ int gigeCmdFirmUpload (unsigned int flashAdrs, unsigned char *pBuffer, unsigned 
 	}
 #endif
 
-	//@@@@@@@@@@@@@@@@
+	//@@@1
 	DEBUG_PRINT_FORCE("Update Start!!!!!!!!!!\n");
-	//@@@@@@@@@@@@@@@@
+	//@@@1
 	
 	// Flash Write
 	if ((status = firmUpdateFlashWrite (flashAdrs, pUpdatePtr, updateSize)) != AVAL_STATUS_SUCCESS)

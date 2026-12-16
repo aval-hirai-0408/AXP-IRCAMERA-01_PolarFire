@@ -72,10 +72,8 @@ int ipuFfcInitialize (void)
 	
 	DEBUG_PRINT_FORCE("FFC Mem Set End\n");	//@@@1
 
-	OUT32 (0x6c002008, FFC_MEMORY_ADRS);	//@@@1
-	OUT32 (0x6c00200c, 0x1010000);	//@@@1 2592*2056
-
-	//@@@1goto _DONE;
+	//OUT32 (0x6c002008, FFC_MEMORY_ADRS);	//@@@1
+	//OUT32 (0x6c00200c, 0x1010000);	//@@@1 2592*2056
 //@@@1
 	//------------------------------------------------------------
 	// FFC補正モード初期化
@@ -96,10 +94,7 @@ int ipuFfcInitialize (void)
 	ffcEnable = 0;
 	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_FFC_ENABLE_ADRS, &adrs, &ffcEnable);
 	if ((adrs == 0) && (ffcEnable == 0))
-		ffcEnable = (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);	// Offset/Gain有効
-
-	// Offset & Gainのみ有効
-	ffcEnable &= (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT);
+		ffcEnable = (FPGA_FFC_CTRL_GAIN_ENABLE_BIT | FPGA_FFC_CTRL_OFFSET_ENABLE_BIT | FPGA_FFC_CTRL_ENABLE_BIT);	// Offset/Gain有効
 
 	//------------------------------------------------------------
 	// FFCアドレス取得
@@ -177,6 +172,12 @@ _FIRST_MODE:
 #endif // #if defined (MODE_FFC_SHADING_LINE)
 
 _DONE:
+//@@@1
+	//OUT32 (FPGA_FFC_CTRL_ADRS,0);
+	//OUT32 (0x6c002008, FFC_MEMORY_ADRS);	//@@@1
+	//OUT32 (0x6c00200c, 0x1010000);	//@@@1 2592*2056
+//@@@1
+	
 	return (status);
 }
 

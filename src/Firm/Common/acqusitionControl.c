@@ -239,10 +239,6 @@ int acquisitionStart (void)
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
 	unsigned int tempStatus;
 #endif
-	//@@@1
-	int wSize, hSize;
-	unsigned int data32;
-	//@@@1
 	
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
 	// Temp Abnormal Status取得
@@ -250,8 +246,8 @@ int acquisitionStart (void)
 		goto _DONE;
 
 	// 温度以上の為、何もしない
-	//@@@1if (tempStatus != 0)
-	//@@@1goto _DONE;
+	if (tempStatus != 0)
+		goto _DONE;
 #endif
 
 	// 取り込み開始
@@ -263,40 +259,9 @@ int acquisitionStart (void)
 	// Acquisition Reset Trg Soft Count
 	acquisitionRestTrgSoftCount();
 
-//@@@@@@@@@@@@@@@@@@@@@@
 	// Stream Enable
 	OUT32 (FPGA_CXP_S0_STREAM_EN_ADRS, 1);
 
-	usDelay(100);
-
-	// Get Width
-	if ((status = aoiGetWidth (&wSize)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-	
-	// Get Height
-	if ((status = aoiGetHeight (&hSize)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Pixel
-	//@@@2OUT32 (FPGA_CXP_TEST_PATTERN_PIXEL_ADRS, 8);
-
-	// Frame Blank
-	//@@@2OUT32 (FPGA_CXP_TEST_PATTERN_FRAME_BLANK_ADRS, 0xFE7F);
-
-	// Line Blank
-	if (wSize == 2560)
-		data32 = 0x11B3;
-	else if (wSize == 1280)
-		data32 = 0x2546;
-	else
-		data32 = 0x4bfb;
-	
-	//@@@2OUT32 (FPGA_CXP_TEST_PATTERN_LINE_BLANK_ADRS, data32);
-	
-	// Test Pattern
-	//@@@2OUT32 (FPGA_CXP_TEST_PATTERN_MODE_ADRS, 1);
-//@@@@@@@@@@@@@@@@@@@@@@
-	
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
 _DONE:
 #endif
@@ -345,10 +310,6 @@ int acquisitionAbort (void)
 	// 取り込み中断
 	OUT32 (GENICAM_ACQUISITION_ABORT_ADRS, GENICAM_ACQUISITION_ABORT_BIT);
 
-//@@@1
-#if 1
-
-
 	// ステータスCheck
 	for (i=0; i<ACQUISITION_ABORT_TIMEOUT; i++)
 	{
@@ -373,8 +334,6 @@ int acquisitionAbort (void)
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Acquisition Abort Timeout Error.\n");
 		goto _DONE;
 	}
-#endif
-//@@@1
 
 	// 取り込み中断解除
 	OUT32 (GENICAM_ACQUISITION_ABORT_ADRS, 0);
@@ -383,15 +342,9 @@ int acquisitionAbort (void)
 	OUT32 (FIRM_DATA_ACQUISITION_START_ADRS, 0);
 
 _DONE:
-//@@@@@@@@@@@@@@@@@@@@@@
 	// Stream Disable
 	OUT32(FPGA_CXP_S0_STREAM_EN_ADRS, 0);
 
-	usDelay(100);
-	
-	// Test Pattern Off
-	//@@@2 OUT32 (FPGA_CXP_TEST_PATTERN_MODE_ADRS, 0);
-//@@@@@@@@@@@@@@@@@@@@@@
 	return (status);
 }
 
@@ -2725,6 +2678,10 @@ int rateGetSensorMax (double *pRate)
 	if ((status = fpgaRoiGetSensorHeightTotalSize (&height)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	//@@@1
+	height += 8;
+	//@@@1
+
 #if defined (MODE_FRAMERATE_HIGH_SPEED)
 
 	// Frame Rate High Speed Mode取得
@@ -3003,7 +2960,7 @@ int rateGetCxpMax (double *pRate)
 	// Sensor Total Height
 	if ((status = fpgaRoiGetSensorHeightTotalSize (&height)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
-	
+
 	// センサフレームレート取得
 	if ((status = rateGetSensorMax (&rateSensorD)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;

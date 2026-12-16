@@ -426,6 +426,7 @@ int digitalGetOffset (int *pOffset)
 	unsigned int black;
 	int data;
 	int bit, shift;
+	int dataI;
 
 	// Check pOffset Parameter
 	if (pOffset == NULL)
@@ -444,12 +445,25 @@ int digitalGetOffset (int *pOffset)
 		goto _DONE;
 
 	// 黒レベル取得
-	ffcGetBlackTarget (&black);
-
+	//@@@1ffcGetBlackTarget (&black);
+	
 	// 設定値
 	data = IN32 (FPGA_DOG_OFFSET2_ADRS);
-	data -= black;
+	//@@@1data -= black;
+	
+	if ((data & FPGA_DOG_OFFSET2_SIGN_BIT) != 0)
+	{
+		dataI = -1;
+		dataI <<= (FPGA_DOG_OFFSET2_BIT_MAX - shift);
+	}
+	else
+	{
+		dataI = 0;
+	}
+	
 	data >>= shift;
+	data |= dataI;
+
 
 	// Digital Offset取得
 	*pOffset = data;

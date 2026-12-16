@@ -51,6 +51,9 @@ int aoiInitialize (void)
 	data32 = IN32 (FPGA_SENSOR_IMG_CTRL_BIT_ADRS);
 	OUT32 (FIRM_DATA_PIXEL_FORMAT, data32);
 
+	// Test Pattern Increment Initialize
+	aoiSetTpInc (1, 1);
+	
 #if defined (MODE_BINNING)
 	// Register Data Restore
 	if ((status = cameraParamWriteRegister (CAMERA_SAVE_USER_NUM, CAMERA_BINING_ADRS, CAMERA_BINING_SIZE)) != AVAL_STATUS_SUCCESS)
@@ -142,6 +145,7 @@ int irSetBitWidth (int bit)
 	int drrsMode = MODE_DISABLE;
 #endif
 	int cxpPort = 0;
+	int tpIncX, tpincY;
 
 	if (bit > MODE_CAMERA_BIT)
 	{
@@ -244,6 +248,10 @@ _DONE_ERROR:
 
 	// 露光時間取得
 	if ((status = acquisitionGetExposure (&expTime)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Test Pattern Increment取得
+	if ((status = aoiGetTpInc (&tpIncX, &tpincY)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Set Bit Width
@@ -413,6 +421,15 @@ _DONE_ERROR:
 	OUT32 (FIRM_DATA_PIXEL_FORMAT, fpgaBit);
 #endif
 
+	// Test Pattern Increment設定
+	if ((status = aoiSetTpInc (tpIncX, tpincY)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	//@@@1
+	// Check Stream Packet Size
+	cxpCheckStreamPacketSize ();
+	//@@@1
+	
 _DONE:
 	//if (startMode != 0)
 		//acquisitionStart ();
@@ -615,13 +632,9 @@ int aoiSetPatternMain (int index)
 		if ((status = ffcSetMode (1, 1)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-		msDelay (3000);	//@@@1
-		
 		// ROI Test Pattern Disable
 		if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-
-		msDelay (3000);	//@@@1
 
 		// Sensor Test Pattern Disable
 		if ((status = sensorTpSetMode (0)) != AVAL_STATUS_SUCCESS)
@@ -638,13 +651,9 @@ int aoiSetPatternMain (int index)
 		if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-		msDelay (3000);	//@@@1
-
 		// FFC設定
 		if ((status = ffcSetMode (0, 0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-
-		msDelay (3000);	//@@@1
 
 		if (index == AOI_TP_SENSOR_SEQUENCE_PATTERN)
 			sensorMode = 1;
@@ -760,6 +769,7 @@ int aoiSetTpInc (int horizon, int virtical)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
+	int bit, shift;
 
 	// Check horizon Parameter
 	if ((horizon < AOI_TP_HORIZON_INC_MIN) || (horizon > AOI_TP_HORIZON_INC_MAX))
@@ -779,11 +789,19 @@ int aoiSetTpInc (int horizon, int virtical)
 		goto _DONE;
 	}
 
+	// Bit数取得
+	if ((status = aoiGetBitWidth (&bit)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// シフト数取得
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	// Set Horizon Increment
-	data32 = horizon & FPGA_AOI_TP_XINC_MASK;
+	data32 = (horizon << shift) & FPGA_AOI_TP_XINC_MASK;
 
 	// Set virtical Increment
-	data32 |= ((virtical & FPGA_AOI_TP_YINC_MASK) << FPGA_AOI_TP_YINC_SHIFT);
+	data32 |= (((virtical << shift) & FPGA_AOI_TP_YINC_MASK) << FPGA_AOI_TP_YINC_SHIFT);
 
 	// Set Increment
 	OUT32 (FPGA_AOI_TP_INC_ADRS, data32);
@@ -807,6 +825,7 @@ int aoiGetTpInc (int *pHorizon, int *pVirtical)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
+	int bit, shift;
 
 	// Check pHorizon Parameter
 	if (pHorizon == NULL)
@@ -824,10 +843,20 @@ int aoiGetTpInc (int *pHorizon, int *pVirtical)
 		goto _DONE;
 	}
 
+	// Bit数取得
+	if ((status = aoiGetBitWidth (&bit)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// シフト数取得
+	if ((status = aoiGetShift12 (bit, &shift)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
 	data32 = IN32 (FPGA_AOI_TP_INC_ADRS);
 
 	*pHorizon = data32 & FPGA_AOI_TP_XINC_MASK;
+	*pHorizon >>= shift;
 	*pVirtical = (data32 >> FPGA_AOI_TP_YINC_SHIFT) & FPGA_AOI_TP_YINC_MASK;
+	*pVirtical >>= shift;
 
 _DONE:
 	return (status);
@@ -920,9 +949,6 @@ int aoiSetXflip (int mode)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data;
 	int startMode = 0;
-	int count;
-	int dpcNum = 0;
-	unsigned int dpcMemAdrs;
 
 	// Check mode Parameter
 	if ((mode != MODE_ENABLE) && (mode != MODE_DISABLE))
@@ -940,71 +966,18 @@ int aoiSetXflip (int mode)
 	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	// XFLIP設定
+	// Get XFLIP
 	data = IN32 (FPGA_XFLIP_CTRL_ADRS);
 
-	if (mode == MODE_ENABLE)
-	{
-		// すでにEnable?
-		if (data & FPGA_XFLIP_ENABLE_BIT)
-		{
-			// 何もしないで終了
-			goto _DONE;
-		}
+	// Mask
+	data &= ~FPGA_XFLIP_MASK;
 
-		// Flag設定
-		data |= FPGA_XFLIP_ENABLE_BIT;
-		OUT32 (FPGA_XFLIP_CTRL_ADRS, data);
+	// Flag設定
+	if (mode == MODE_DISABLE)
+		data |= FPGA_XFLIP_DISABLE_BIT;
 
-		// FFC反転
-		if ((status = ffcDataXFlip (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-		
-		// DPCメモリアドレス取得
-		if ((status =dpcGetMemAdrs (dpcNum, &dpcMemAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// DPC反転
-		if ((status = dpcDataXFlip (MODE_ENABLE, dpcMemAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	else
-	{
-		// すでにDisable?
-		if ((data & FPGA_XFLIP_ENABLE_BIT) == 0)
-		{
-			// 何もしないで終了
-			goto _DONE;
-		}
-
-		// Flagクリア
-		data &= ~FPGA_XFLIP_ENABLE_BIT;
-		OUT32 (FPGA_XFLIP_CTRL_ADRS, data);
-
-		// FFC正転
-		if ((status = ffcDataXFlip (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-		
-		// DPCメモリアドレス取得
-		if ((status =dpcGetMemAdrs (dpcNum, &dpcMemAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// DPC正転
-		if ((status = dpcDataXFlip (MODE_DISABLE, dpcMemAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-
-	//------------------------------------------------------------
-	// DPC Map情報更新
-	//------------------------------------------------------------
-#if defined (MODE_DPC_GRID_UPDATE)
-	// DPC Map情報更新
-	if ((status = dpcGetMapInfo ((unsigned char *)DPC_MEMORY_ADRS, &count)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// 欠陥座標登録
-	dpcSetDefectionCountVersion2 (count);
-#endif
+	// Set XFLIP
+	OUT32 (FPGA_XFLIP_CTRL_ADRS, data);
 
 _DONE:
 	if (startMode != 0)
@@ -1041,10 +1014,10 @@ int aoiGetXflip (int *pMode)
 	// XFLIP取得
 	data = IN32 (FPGA_XFLIP_CTRL_ADRS);
 
-	if (data & FPGA_XFLIP_ENABLE_BIT)
-		*pMode = MODE_ENABLE;
-	else
+	if (data & FPGA_XFLIP_DISABLE_BIT)
 		*pMode = MODE_DISABLE;
+	else
+		*pMode = MODE_ENABLE;
 
 _DONE:
 	return (status);
@@ -1413,6 +1386,9 @@ int aoiGetBinningX (int *pMode)
 	if ((status = aoiBinningRegToSize (data32, pMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	//@@@1
+	*pMode = 1;
+	//@@@1
 _DONE:
 	return (status);
 }

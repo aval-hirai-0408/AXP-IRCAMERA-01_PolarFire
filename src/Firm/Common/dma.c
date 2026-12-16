@@ -51,6 +51,7 @@ int dmaIntFlag = 0;
 int dmaInitialize (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
+#if 0//@@@1
 	
 	// FPGA DMA割り込み有効
 	OUT32 (FPGA_DMA_IRQ_ENABLE_ADRS, FPGA_DMA_IRQ_ENABLE_BIT);
@@ -69,6 +70,7 @@ int dmaInitialize (void)
 
 	
 _DONE:
+#endif //@@@1
 	return (status);
 }
 
@@ -84,6 +86,7 @@ _DONE:
 //==================================================================================
 static void dma_InterruptHandler (void *CallBackRef)
 {
+#if 0//@@@1
 	// Set Flag
 	dmaIntFlag = 1;
 
@@ -94,6 +97,7 @@ static void dma_InterruptHandler (void *CallBackRef)
 	// Common Interrupt Clear
 	//OUT32 (FPGA_IPU_IRQ_STATUS_ADRS, FPGA_IPU_IRQ_STATUS_DMAC_BIT);
 	//@@@1ipuIntClear (FPGA_IPU_IRQ_STATUS_DMAC_BIT);
+#endif//@@@1
 }
 
 
@@ -109,6 +113,7 @@ static void dma_InterruptHandler (void *CallBackRef)
 int dmaStart (unsigned char *pBuffer)
 {
 	int status = AVAL_STATUS_SUCCESS;
+#if 0//@@@1
 	unsigned int ctrl;
 	unsigned int frame;
 	
@@ -151,6 +156,7 @@ int dmaStart (unsigned char *pBuffer)
 		goto _DONE;
 
 _DONE:
+#endif //@@@1
 	return (status);
 }
 
@@ -167,6 +173,7 @@ _DONE:
 int dmaWait (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
+#if 0//@@@1
 	unsigned int ix;
 	unsigned int data;
 
@@ -205,6 +212,7 @@ int dmaWait (void)
 	OUT32 (FPGA_DMA_CTRL_ADRS, data);
 
 _DONE:
+#endif //@@@1
 	return (status);
 }
 

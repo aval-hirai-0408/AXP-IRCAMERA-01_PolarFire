@@ -18,7 +18,7 @@
 //----------------------------------------------------------------------------------
 
 // Version
-#define FIRM_VERSION						"0.5"
+#define FIRM_VERSION						"0.7"
 
 // DDR
 #define DDR_BASE_ADDRESS					(0x80010000)
@@ -39,6 +39,11 @@
 // FPGA GPIO Base Adrs
 #define FPGA_GPIO_ADRS						(0x63003000)
 
+// I2C Enable
+#define FPGA_GPIO_IF_I2C_CTRL_ADRS			(FPGA_GPIO_ADRS + 0x10)
+	#define FPGA_GPIO_IF_I2C_LTC_ENABLE_BIT	(1<<4)
+	#define FPGA_GPIO_IF_I2C_TCA_ENABLE_BIT	(1<<0)
+ 
 // FPGA DIPSW
 #define FPGA_GPIO_DIPSW_ADRS				(FPGA_GPIO_ADRS + 0x20)
 	#define FPGA_GPIO_DIPSW_VALUE_MASK		(3)

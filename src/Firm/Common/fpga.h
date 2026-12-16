@@ -23,7 +23,6 @@
 #define FPGA_BASE_ADRS_SENSOR										(0x6B000000)
 #define FPGA_BASE_ADRS_IPU											(0x6C000000)
 #define GENICAM_ADRS												(0x6D000000)
-#define FPGA_CXP_BASE_ADDR											(0x6E001000)
 
 
 //----------------------------------------------------------------------
@@ -182,15 +181,20 @@
 // Sensor Image
 //----------------------------------------------------------------------
 #define FPGA_SENSOR_IMAGE_SEPARATOR_ADRS							(FPGA_BASE_ADRS_SENSOR+0x3000)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_VERSION_ADRS					(FPGA_SENSOR_IMAGE_ADRS+0x00)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS				(FPGA_SENSOR_IMAGE_ADRS+0x04)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_VERSION_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x00)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS				(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x04)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_MASK					(0xffff)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK					(0xffff)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT				(16)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS					(FPGA_SENSOR_IMAGE_ADRS+0x10)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_HORAIZONTAL_ADRS				(FPGA_SENSOR_IMAGE_ADRS+0x14)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_REVERSEX_ADRS					(FPGA_SENSOR_IMAGE_ADRS+0x18)
-#define FPGA_SENSOR_IMAGE_SEPARATOR_OPTICAL_BLACK_ADRS				(FPGA_SENSOR_IMAGE_ADRS+0x1C)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x10)
+	#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_MASK		(0xff)
+	#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_SHIFT	(8)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_HORIZONTAL_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x14)
+#define FPGA_XFLIP_CTRL_ADRS										(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x18)
+	#define FPGA_XFLIP_ENABLE_BIT 									(0<<0)
+	#define FPGA_XFLIP_DISABLE_BIT 									(1<<0)
+	#define FPGA_XFLIP_MASK			 								(0x01)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_OPTICAL_BLACK_ADRS				(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x1C)
 
 
 //----------------------------------------------------------------------
@@ -405,6 +409,7 @@
  #define FPGA_GPIO_VOLT0_ADRS										(FPGA_GPIO_ADRS + 0x50)
  #define FPGA_GPIO_VOLT1_ADRS										(FPGA_GPIO_ADRS + 0x54)
  #define FPGA_GPIO_VOLT2_ADRS										(FPGA_GPIO_ADRS + 0x58)
+	 #define FPGA_GPIO_VOLT_MASK									(0x7fff)
 
 
 //@@@1暫定
@@ -477,10 +482,6 @@
 	#define FPGA_AOI_TP_POSITION_NORMAL								(0x00)
 	#define FPGA_AOI_TP_POSITION_PRE								(0x01)
 
-#define FPGA_XFLIP_CTRL_ADRS										(FIRM_DATA_FLIP_MODE_ADRS)
-	#define FPGA_XFLIP_ENABLE_BIT 									(1<<0)
-	#define FPGA_XFLIP_DISABLE_BIT 									(0<<0)
-
 // bit数
 #define PIXEL_8BIT													(8)
 #define PIXEL_10BIT													(10)
@@ -513,7 +514,7 @@
 //----------------------------------------------------------------------
 #define FPGA_FFC_ADRS												(FPGA_BASE_ADRS_IPU+0x2000)
 
-#define FPGA_FFC_CTRL_ADRS											(FPGA_FFC_ADRS+0x00)
+#define FPGA_FFC_CTRL_ADRS											(FPGA_FFC_ADRS+0x04)
 	#define FPGA_FFC_CTRL_SELECT_FIRST								(0)
 	#define FPGA_FFC_CTRL_GAIN_ENABLE_BIT							(1<<2)
 	#define FPGA_FFC_CTRL_OFFSET_ENABLE_BIT							(1<<1)
@@ -529,8 +530,6 @@
 #define FPGA_FFC_OFFSET_MASK										(0x3ff)		// 10Bit
 #define FPGA_FFC_GAIN_MASK											(0x3fff)	// 14Bit
 
-#define FFC_OFFSET_GAIN_UNIT_SIZE									(3)
-
 
 //----------------------------------------------------------------------
 // DPC
@@ -543,57 +542,26 @@
 #define FPGA_DPC_DMA_SIZE_ADRS										(FPGA_DPC_ADRS+0x0C)
 
 
-//@@@1まだ
-//----------------------------------------------------------------------
-// DMA
-//----------------------------------------------------------------------
-#define FPGA_DMA_ADRS												(0)
- #define FPGA_DMA_CTRL_ADRS											(FPGA_DMA_ADRS+0x00)
-	 #define FPGA_DMA_CTRL_IRQ_DELAT(x)								((x&0xff)<<16)
-	 #define FPGA_DMA_CTRL_CACHE_BIT								(3<<8)
-	 #define FPGA_DMA_CTRL_INFINI_BIT								(1<<5)
-	 #define FPGA_DMA_CTRL_END_BIT									(1<<4)
-	 #define FPGA_DMA_CTRL_BUSY_BIT									(1<<3)
-	 #define FPGA_DMA_CTRL_ABORT_BIT								(1<<2)
-	 #define FPGA_DMA_CTRL_START_BIT								(1<<0)
- #define FPGA_DMA_START_ADRS										(FPGA_DMA_ADRS+0x04)
- #define FPGA_DMA_DEPTH_ADRS										(FPGA_DMA_ADRS+0x08)
- #define FPGA_DMA_IRQ_WORD_ADRS										(FPGA_DMA_ADRS+0x0c)
- #define FPGA_DMA_FIFO_COUNT_ADRS									(FPGA_DMA_ADRS+0x10)
- #define FPGA_DMA_IRQ_COUNT_ADRS									(FPGA_DMA_ADRS+0x14)
- #define FPGA_DMA_TX_SIZE_ADRS										(FPGA_DMA_ADRS+0x18)
- #define FPGA_DMA_IRQ_ENABLE_ADRS									(FPGA_DMA_ADRS+0x1c)
-	#define FPGA_DMA_IRQ_ENABLE_BIT									(0x01)
- #define FPGA_DMA_IRQ_CLR_ADRS										(FPGA_DMA_ADRS+0x20)
-	#define FPGA_DMA_IRQ_CLEAR_BIT									(0x01)
- #define FPGA_DMA_IRQ_STATUS_ADRS									(FPGA_DMA_ADRS+0x24)
-//@@@1まだ
-
-
-
-//@@@1まだ
-
 //----------------------------------------------------------------------
 // LUT
 //----------------------------------------------------------------------
-#define FPGA_LUT_ADRS												(FPGA_BASE_ADRS_IPU+0x4000)
- #define FPGA_LUT_CTRL_ADRS											(FPGA_LUT_ADRS+0x00)
+#define FPGA_LUT_ADRS												(FPGA_BASE_ADRS_IPU+0x10000)
+
+ #define FPGA_LUT_CTRL_ADRS											(FPGA_LUT_ADRS+0x04)
 	#define FPGA_LUT_CTRL_ENABLE_BIT 								(1<<0)
 	#define FPGA_LUT_CTRL_DISABLE_BIT 								(0<<0)
-	#define LUT_ENABLE												(1)
-	#define LUT_DISABLE												(0)
-	#define FPGA_LUT_CTRL_SELECT_BIT 								(1<<4)
 	#define LUT_SELECT1	 											(1)
 	#define LUT_SELECT2	 											(2)
  #define FPGA_LUT_MEM1_ADRS											(FPGA_LUT_ADRS+0x01000)
- #define FPGA_LUT_MEM2_ADRS											(FPGA_LUT_ADRS+0x11000)
 
 #define LUT_MODE_DISABLE											(0)
 #define LUT_MODE1													(1)
 #define LUT_MODE2													(2)
 
 #define LUT_DATA_SIZE												(0x10000)
-#define LUT_DATA_MASK												(0x3fff)	// 14bit
+#define LUT_DATA_MASK												(0xfff)	// 12bit
+#define LUT_PIXEL_SIZE_MAX											PIXEL_12_SIZE
+
 
 // LUTデータフォーマット 
 #define LUT_FORMAT_FLASH											(0)			// Flashからの読み込み
@@ -618,15 +586,13 @@
 #define MAKE_GANMA_CAMERA_DATA(data,max,g)							(pow(((double)data/(double)max), (double)g)*(double)max)
 
 // Threshold
-#define THRESHOLD_SIZE_MIN										(0)
-
-//@@@1まだ
+#define THRESHOLD_SIZE_MIN											(0)
 
 
 //----------------------------------------------------------------------
 // Digital Offset Gain
 //----------------------------------------------------------------------
-#define FPGA_DOG_ADRS												(FPGA_BASE_ADRS_IPU+0x8000)
+#define FPGA_DOG_ADRS												(FPGA_BASE_ADRS_IPU+0x4000)
 
  #define FPGA_DOG_GAIN_ADRS											(FPGA_DOG_ADRS+0x10)
 	#define FPGA_DOG_GAIN_MASK										(0x3ffff)
@@ -639,6 +605,8 @@
 	#define DOG_GAIN_VALUE_TO_REG(gain)								(gain*DOG_GAIN_SHIFTDATA)
 	#define DOG_GAIN_REG_TO_VALUE(reg)								((double)reg/(double)DOG_GAIN_SHIFTDATA)
 #define FPGA_DOG_OFFSET2_ADRS										(FPGA_DOG_ADRS+0x14)
+	#define FPGA_DOG_OFFSET2_SIGN_BIT								(1<<12)
+	#define FPGA_DOG_OFFSET2_BIT_MAX								(12)
 	#define DOG_OFFSET2_14BIT_MAX									(16383)
 	#define DOG_OFFSET2_14BIT_MIN									(-16383)
 	#define DOG_OFFSET2_12BIT_MAX									(4095)
@@ -648,16 +616,6 @@
 	#define DOG_OFFSET2_8BIT_MAX									(255)
 	#define DOG_OFFSET2_8BIT_MIN									(-255)
 
-
-//@@@1まだ
-	#define DOG_OFFSET1_14BIT_MAX									(16383)
-	#define DOG_OFFSET1_14BIT_MIN									(-16383)
-	#define DOG_OFFSET1_12BIT_MAX									(4095)
-	#define DOG_OFFSET1_12BIT_MIN									(-4095)
-	#define DOG_OFFSET1_10BIT_MAX									(1023)
-	#define DOG_OFFSET1_10BIT_MIN									(-1023)
-	#define DOG_OFFSET1_8BIT_MAX									(255)
-	#define DOG_OFFSET1_8BIT_MIN									(-255)
 
 //----------------------------------------------------------------------
 // Binning
@@ -700,46 +658,47 @@
 //----------------------------------------------------------------------
 // CoaXPress IP Register
 //----------------------------------------------------------------------
-#define FPGA_CXP_IP_ADRS											(CORECXP_BASE_ADDR)
+#define FPGA_CXP_IP_ADRS											(CORECXP_BASE_ADDR+0x0000)
 #define FPGA_CXP_REGISTER_PORT_INTERVAL								(0x40)
 #define CXP_REG_DATA_SIZE_MAX										(0x400)
 
-#define FPGA_CXP_LSUC_SPEED_MODE_ADRS								(FPGA_CXP_IP_ADRS + 0x00)
+#define FPGA_CXP_LSUC_SPEED_MODE_ADRS								(FPGA_CXP_IP_ADRS+0x00)
 	#define FPGA_CXP_LSUC_LINK_SPEED_41M							(1<<0)
-#define FPGA_CXP_LSUC_SW_TX_PKT_DATA_ADRS							(FPGA_CXP_IP_ADRS + 0x08)
-#define FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS							(FPGA_CXP_IP_ADRS + 0x0C)
+#define FPGA_CXP_LSUC_SW_TX_PKT_DATA_ADRS							(FPGA_CXP_IP_ADRS+0x08)
+#define FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS							(FPGA_CXP_IP_ADRS+0x0C)
 	#define FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT							(1<<0)
 	#define FPGA_CXP_LSUC_RX_SW_PKT_FIFI_EMPTY_BIT					(1<<4)
 	#define FPGA_CXP_HSDC_TX_READY_BIT								(1<<8)
-	//@@@1#define CXP_TX_READY_TIMEOUT									(5000000)
 	#define CXP_TX_READY_TIMEOUT									(25000)		//5sec
-#define FPGA_CXP_LSUC_SW_RX_PKT_DATA_ADRS							(FPGA_CXP_IP_ADRS + 0x10)
-#define FPGA_CXP_LSUC_TX_TEST_MODE_ADRS								(FPGA_CXP_IP_ADRS + 0x20)
+#define FPGA_CXP_LSUC_SW_RX_PKT_DATA_ADRS							(FPGA_CXP_IP_ADRS+0x10)
+#define FPGA_CXP_LSUC_TX_TEST_MODE_ADRS								(FPGA_CXP_IP_ADRS+0x20)
 	#define FPGA_CXP_LSUC_TX_TEST_EN								(1<<0)
-#define FPGA_CXP_LSUC_TX_TEST_NUM_ADRS								(FPGA_CXP_IP_ADRS + 0x24)
-#define FPGA_CXP_LSUC_RX_TEST_NUM_ADRS								(FPGA_CXP_IP_ADRS + 0x28)
-#define FPGA_CXP_LSUC_RX_ERR_TEST_NUM_ADRS							(FPGA_CXP_IP_ADRS + 0x2C)
-#define FPGA_CXP_HSDC_HB_EN_ADRS									(FPGA_CXP_IP_ADRS + 0x30)
-#define FPGA_CXP_HSDC_HB_ID_ADRS									(FPGA_CXP_IP_ADRS + 0x34)
-#define FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS							(FPGA_CXP_IP_ADRS + 0x40)
+#define FPGA_CXP_LSUC_TX_TEST_NUM_ADRS								(FPGA_CXP_IP_ADRS+0x24)
+#define FPGA_CXP_LSUC_RX_TEST_NUM_ADRS								(FPGA_CXP_IP_ADRS+0x28)
+#define FPGA_CXP_LSUC_RX_ERR_TEST_NUM_ADRS							(FPGA_CXP_IP_ADRS+0x2C)
+#define FPGA_CXP_HSDC_HB_EN_ADRS									(FPGA_CXP_IP_ADRS+0x30)
+#define FPGA_CXP_HSDC_HB_ID_ADRS									(FPGA_CXP_IP_ADRS+0x34)
+#define FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS							(FPGA_CXP_IP_ADRS+0x40)
 	#define FPGA_CXP_S0_SID_MASK									(0xff)
 	#define CXP_STREAM_ID1_NUMBER									(0x00)
 	#define CXP_STREAM_ID2_NUMBER									(0x01)
-#define FPGA_CXP_S0_XSIZE_OFFSET_ADRS								(FPGA_CXP_IP_ADRS + 0x44)
-#define FPGA_CXP_S0_YSIZE_OFFSET_ADRS								(FPGA_CXP_IP_ADRS + 0x48)
-#define FPGA_CXP_S0_DSIZE_ADRS										(FPGA_CXP_IP_ADRS + 0x4C)
-#define FPGA_CXP_S0_TAPG_PIXEL_ADRS									(FPGA_CXP_IP_ADRS + 0x50)
+#define FPGA_CXP_S0_XSIZE_OFFSET_ADRS								(FPGA_CXP_IP_ADRS+0x44)
+#define FPGA_CXP_S0_YSIZE_OFFSET_ADRS								(FPGA_CXP_IP_ADRS+0x48)
+#define FPGA_CXP_S0_DSIZE_ADRS										(FPGA_CXP_IP_ADRS+0x4C)
+#define FPGA_CXP_S0_TAPG_PIXEL_ADRS									(FPGA_CXP_IP_ADRS+0x50)
 	#define CXP_REG_PIXEL_MONO8										(0x0101)
 	#define CXP_REG_PIXEL_MONO10									(0x0102)
 	#define CXP_REG_PIXEL_MONO12									(0x0103)
-#define FPGA_CXP_S0_STREAM_EN_ADRS									(FPGA_CXP_IP_ADRS + 0x54)
+#define FPGA_CXP_S0_STREAM_EN_ADRS									(FPGA_CXP_IP_ADRS+0x54)
 
 
 //----------------------------------------------------------------------------------
 // CoaXPress FPGA Register
 //----------------------------------------------------------------------------------
-#define CXP_REG_VERSION_ADRS										(FPGA_CXP_BASE_ADDR + 0x00)
-#define CXP_REG_DRI_CTRLADRS										(FPGA_CXP_BASE_ADDR + 0x04)
+#define CXP_REG_FPGA_ADRS											(CORECXP_BASE_ADDR+0x1000)
+
+#define CXP_REG_VERSION_ADRS										(CXP_REG_FPGA_ADRS+0x00)
+#define CXP_REG_DRI_CTRL_ADRS										(CXP_REG_FPGA_ADRS+0x04)
 	#define CXP_REG_DRI_CTRL_1_25G									(0x00)
 	#define CXP_REG_DRI_CTRL_2_5G									(0x01)
 	#define CXP_REG_DRI_CTRL_3_125G									(0x02)
@@ -749,11 +708,21 @@
 	#define CXP_REG_DRI_CTRL_12_5G									(0x06)
 	#define CXP_REG_DRI_CTRL_BUSY									(1<<31)
 	#define CXP_REG_DRI_CTRL_BUSY_TIMEOUT							(25000)		// 5sec
-#define FPGA_CXP_INT_ENABLE_ADRS									(FPGA_CXP_BASE_ADDR+0x10)
+#define CXP_REG_UPCONNECTION_ADRS									(CXP_REG_FPGA_ADRS+0x08)
+	#define CXP_REG_UPCONNECTION_IDLE_DETECT_BIT					(1<<4)
+	#define CXP_REG_UPCONNECTION_RATE_41M							(1<<0)
+#define FPGA_CXP_INT_ENABLE_ADRS									(CXP_REG_FPGA_ADRS+0x10)
 	#define FPGA_CXP_INT_ENABLE_RX_PACKET							(1<<0)
-#define FPGA_CXP_INT_STATUS_ADRS									(FPGA_CXP_BASE_ADDR+0x14)
+#define FPGA_CXP_INT_STATUS_ADRS									(CXP_REG_FPGA_ADRS+0x14)
 	#define FPGA_CXP_INT_STATUS_RX_PACKET							(1<<0)
-#define FPGA_CXP_TOP_CTRL_ADRS										(FPGA_CXP_BASE_ADDR+0x40)
+#define FPGA_CXP_CRC_CTRL_ADRS										(CXP_REG_FPGA_ADRS+0x20)
+	#define FPGA_CXP_CRC_CTRL_END_BIT								(1<<1)
+	#define FPGA_CXP_CRC_CTRL_START_BIT								(1<<0)
+	#define CXP_CRC_CALC_TIMEOUT									(25000)	// 5sec
+#define FPGA_CXP_CRC_SIZE_ADRS										(CXP_REG_FPGA_ADRS+0x24)
+	#define FPGA_CXP_CRC_SIZE_MAX									(1024)
+#define FPGA_CXP_CRC_VALUE_ADRS										(CXP_REG_FPGA_ADRS+0x28)
+#define FPGA_CXP_TOP_CTRL_ADRS										(CXP_REG_FPGA_ADRS+0x40)
 	#define FPGA_CXP_TOP_CTRL_RSTN									(1<<0)
 	#define FPGA_CXP_TOP_CTRL_PIX_RSTN								(1<<1)
 	#define FPGA_CXP_TOP_CTRL_TX0_RSTN								(1<<2)
@@ -762,6 +731,11 @@
 	#define FPGA_CXP_TOP_CTRL_TX0_RSTN_STATUS						(1<<10)
 
 	#define FPGA_CXP_TOP_CTRL_RSTN_TIMEOUT							(5000)
+
+//----------------------------------------------------------------------------------
+// CoaXPress CRC Register
+//----------------------------------------------------------------------------------
+#define CXP_REG_FPGA_CRC_ADRS										(CORECXP_BASE_ADDR + 0x3000)
 
 
 //------------------------------------------------------------------------------------------
@@ -837,7 +811,7 @@
 	#define ACQUISITION_TRG_SELECT_LINE_START						(9)
 	#define ACQUISITION_TRG_SELECT_EXPOSURE_START					(10)
 	#define ACQUISITION_TRG_SELECT_EXPOSURE_END						(11)
-	//@@@1#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE					(12)
+	//@@@1#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE			(12)
 	#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE					(5)
 	#define ACQUISITION_TRG_SELECT_MIN								(ACQUISITION_TRG_SELECT_ACQUISITION_START)
 	#define ACQUISITION_TRG_SELECT_MAX								(ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)

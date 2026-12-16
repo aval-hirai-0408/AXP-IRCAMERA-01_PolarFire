@@ -154,12 +154,14 @@ int fpgaRoiGetSensorHeight (int selector, int *pOffset, int *pSize, int *pValid)
 	}
 
 	// Get Camera Size
-	if ((status = fpgaRoiGetCameraHeight (selector, &offsetCamera, &sizeCamera, &validCamera)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	//@@@1if ((status = fpgaRoiGetCameraHeight (selector, &offsetCamera, &sizeCamera, &validCamera)) != AVAL_STATUS_SUCCESS)
+		//@@@1goto _DONE;
 
-	//@@@1
-	DEBUG_PRINT_FORCE("Sensor Size Calc : offset = 0x%x, size = 0x%x, ", offsetCamera, sizeCamera);
-	//@@@1
+    // メモリから取得
+    if ((status = memRoiGetCameraHeight (selector, &offsetCamera, &sizeCamera, &validCamera)) != AVAL_STATUS_SUCCESS)
+        goto _DONE;
+
+	//DEBUG_PRINT_FORCE("Sensor Size Calc : offset = 0x%x, size = 0x%x, ", offsetCamera, sizeCamera);
 
 	// Check Offset Align
 	if ((offsetCamera & SENSOR_REG_V_OFFSET_ALIGN_MASK) != 0)
@@ -171,13 +173,13 @@ int fpgaRoiGetSensorHeight (int selector, int *pOffset, int *pSize, int *pValid)
 	// Check Size Align
 	if ((sizeCamera & SENSOR_REG_V_SIZE_ALIGN_MASK) != 0)
 	{
-		sizeCamera &= ~SENSOR_REG_V_SIZE_ALIGN;
+		sizeCamera &= ~SENSOR_REG_V_SIZE_ALIGN_MASK;
+		sizeCamera += SENSOR_REG_V_SIZE_ALIGN;
+	}
+
+	if (offsetflag == 1)
 		sizeCamera += SENSOR_REG_V_SIZE_ALIGN;
 
-		if (offsetflag == 1)
-			sizeCamera += SENSOR_REG_V_SIZE_ALIGN;
-	}
-	
 	// オフセット取得
 	*pOffset = offsetCamera;
 
@@ -187,9 +189,7 @@ int fpgaRoiGetSensorHeight (int selector, int *pOffset, int *pSize, int *pValid)
 	// Valid取得
 	*pValid = validCamera;
 
-	//@@@1
-	DEBUG_PRINT_FORCE("calc offset = 0x%x, calc size = 0x%x\n", offsetCamera, sizeCamera);
-	//@@@1
+	//DEBUG_PRINT_FORCE("calc offset = 0x%x, calc size = 0x%x\n", offsetCamera, sizeCamera);
 	
 _DONE:
 	return (status);
@@ -725,11 +725,6 @@ int fpgaRoiGetSensorHeightTotalSize (int *pSize)
 	int offset, size;
 	unsigned int totalSize;
 	int valid;
-
-//@@@1
-	*pSize = 2048;
-	goto _DONE;
-//@@@1
 
 	// Check pSize Parameter
 	if (pSize == NULL)

@@ -599,6 +599,10 @@ int ffc_offset (double *black_img, unsigned short *offset)
 		goto _DONE;
 #endif
 
+//@@@1
+DEBUG_PRINT_FORCE("Offset Calc Start\n");
+//@@@1
+	
 	// 目標値に合わせたオフセットを計算する
 	for (y = 0; y < IMG_HEIGHT; y++)
 	{
@@ -609,6 +613,11 @@ int ffc_offset (double *black_img, unsigned short *offset)
 			offset[x + y * IMG_STRIDE] = (unsigned short)dBlack;
 		}
 	}
+
+
+//@@@1
+DEBUG_PRINT_FORCE("Offset Calc End\n");
+//@@@1
 
 _DONE:
 	return (status);
@@ -720,6 +729,11 @@ int ffc_gain (double *white_img, unsigned short *offset, unsigned short black_ta
 		goto _DONE;
 	}
 
+//@@@1
+DEBUG_PRINT_FORCE("FFC Gain Start\n");
+//@@@1
+
+
 	// 目標値に合わせたゲインを計算する
 	for (y = 0; y < IMG_HEIGHT; y++)
 	{
@@ -728,7 +742,7 @@ int ffc_gain (double *white_img, unsigned short *offset, unsigned short black_ta
 			// 白画像に対しオフセットをかけた状態で目標値に達するようなゲインを計算する
 			whiteData = (unsigned int)white_img[x + y * IMG_STRIDE] * calc;
 			tmp_gain = (double)(white_target - black_target) / (double)((double)whiteData - (double)black_target);
-			gainData = (int)(tmp_gain * BIT_16_MAX);
+			gainData = (int)(tmp_gain * FFC_GAIN_BIT);
 
 			if (gainData > 0x0003FFFF)
 				gainData = 0x0003FFFF;
@@ -739,6 +753,10 @@ int ffc_gain (double *white_img, unsigned short *offset, unsigned short black_ta
 	}
 
 _DONE:
+//@@@1
+DEBUG_PRINT_FORCE("FFC Gain End\n");
+//@@@1
+
 	return (status);
 }
 

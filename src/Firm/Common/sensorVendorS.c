@@ -82,504 +82,10 @@ extern int gSensorStatus;
 //		AVAL_STATUS_SUCCESS	：正常終了
 //		上記以外				：異常終了
 //==================================================================================
-int sensorTimingInitialize (void)	//@@@1
+int sensorTimingInitialize (void)
 {
 	int gSensorTmgStatus = AVAL_STATUS_SUCCESS;
-#if 0   //@@@1
-	unsigned char id;
-	int regHold, acTmg;
-	unsigned char data8;
-	unsigned short data16;
-	unsigned char saveData8_20h, saveData8_40h;
-	int signal, delay;
-	int sensor;
-	int onCount, offCount, count;
-	int now, current, nextCount;
-	int lenTemp;
-	int j;
-	int center;
-	double rateMaxD;
-	int bitSave = -1;
 
-	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, 0, "Sensor Timing Initialize\n");
-
-	//------------------------------------------------------------
-	// 1hの時間取得
-	//------------------------------------------------------------
-	//oneH = (SENSOR_HINTERVAL_CLOCK_10BIT * SENSOR_H_TIME) + 0.5/*四捨五入*/;
-
-
-	//------------------------------------------------------------
-	// ①センサOutput Enable Disable
-	//------------------------------------------------------------
-	for (sensor=0; sensor<SENSOR_NUM; sensor++)
-		OUT32 ((FPGA_SENSOR_OUTPUT_CTRL_ADRS + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), 0);
-
-	//------------------------------------------------------------
-	// ②センサテストパターン設定
-	//------------------------------------------------------------
-
-	//------------------------------------------------------------
-	// Sensor Standby
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	//============================================================
-	// Chip ID = 0x07
-	//============================================================
-	id = 0x07;
-
-	//------------------------------------------------------------
-	// PG Mode
-	//------------------------------------------------------------
-	data8 = 8; // Checks pattern of the arbitrary valueOthers: Setting prohibited
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_MODE_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// PG DATA1
-	//------------------------------------------------------------
-	data16 = 0x5555 & SENSOR_REG_PG_DATA1_MASK;
-	data8 = (unsigned char)(data16 & 0xff);
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_DATA1_L_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	data8 = (unsigned char)(data16>>8 & 0xff);
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_DATA1_H_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// PG DATA2
-	//------------------------------------------------------------
-	data16 = 0xaaaa & SENSOR_REG_PG_DATA2_MASK;
-	data8 = (unsigned char)(data16 & 0xff);
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_DATA2_L_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	data8 = (unsigned char)(data16>>8 & 0xff);
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_DATA2_H_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// Fix 0x5F
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorRegReadByte (id, SENSOR_REG_FIX1_ADRS, &saveData8_20h, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	data8 = 0x5F;
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_FIX1_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// Fix 0x00
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorRegReadByte (id, SENSOR_REG_FIX2_ADRS, &saveData8_40h, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	data8 = 0x00;
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_FIX2_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// PG Enable
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorRegReadByte (id, SENSOR_REG_PG_CTRL_ADRS, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	data8 |= SENSOR_REG_PG_CTRL_MODE;
-	data8 &= ~SENSOR_REG_PG_THRU_MODE;
-	data8 |= SENSOR_REG_PG_CLK_MODE;
-
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_PG_CTRL_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// Sensor Standby解除
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// ③フレームレート最速(10bit)
-	//------------------------------------------------------------
-
-	// 画像入力停止
-	if ((gSensorTmgStatus = acquisitionStop ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// 撮像モード設定
-	if ((gSensorTmgStatus = acquisitionSetMode (ACQUISITION_MODE_CONTIN)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// bit取得
-	if ((gSensorTmgStatus = aoiGetBitWidth (&bitSave)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// 最大レート取得
-	if ((gSensorTmgStatus = rateMax (&rateMaxD)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// bit設定
-	//if ((gSensorTmgStatus = aoiSetBitWidth (10)) != AVAL_STATUS_SUCCESS)
-		//goto _DONE;
-
-	// 露光時間設定
-	//if ((gSensorTmgStatus = acquisitionSetExposure (20)) != AVAL_STATUS_SUCCESS)
-		//goto _DONE;
-
-	// フレームレート設定
-	if ((gSensorTmgStatus = acquisitionSetFrameRate (rateMaxD)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// 画像入力開始
-	if ((gSensorTmgStatus = acquisitionStart ()) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	for (sensor=0; sensor<SENSOR_NUM; sensor++)
-	{
-	    DEBUG_PRINT ("\n[Sensor%d Signal Data]\n", sensor);
-
-		//------------------------------------------------------------
-		// ④の処理
-		//------------------------------------------------------------
-		for (signal=0; signal<FPGA_LVDS_SIGNAL_COUNT; signal++)
-		{
-			for (delay=0; delay<FPGA_LVDS_TMG_DATA_SAMPLING_COUNT; delay++)
-			{
-				//------------------------------------------------------------
-				// ④-1 or ④-4 Delay Tap設定
-				//------------------------------------------------------------
-				OUT8 ((FPGA_SENSOR_REG_SERDES_CTRL0_BYTE0_ADRS + signal * 4 + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), delay);
-
-
-				//------------------------------------------------------------
-				// ④-2 match clr制御
-				//------------------------------------------------------------
-				OUT8 ((FPGA_SENSOR_REG_SERDES_CTRL0_BYTE3_ADRS + signal * 4 + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), FPGA_SENSOR_REG_SERDES_CTRL_MATCH_CLR);
-
-				//@@@usDelay (oneH);
-				msDelay (2);
-
-				OUT8 ((FPGA_SENSOR_REG_SERDES_CTRL0_BYTE3_ADRS + signal * 4 + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), 0);
-
-
-				//------------------------------------------------------------
-				// ④-3 match clr制御
-				//------------------------------------------------------------
-				//usDelay ((oneH * 2));
-				msDelay (2);
-
-				data8 = IN8 ((FPGA_SENSOR_REG_SERDES_CTRL0_BYTE1_ADRS + signal * 4 + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL)) & FPGA_SENSOR_REG_SERDES_CTRL_MATCH_BIT;
-
-				if (data8 == 0)
-					gSensorMatchData[signal][delay] = 0;
-				else
-					gSensorMatchData[signal][delay] = 1;
-
-				if (delay == 0)
-				    DEBUG_PRINT ("Line%0d : ", signal);
-
-				DEBUG_PRINT ("%d ", gSensorMatchData[signal][delay]);
-			}
-
-			DEBUG_PRINT ("\n\n");
-		}
-
-		//------------------------------------------------------------
-		// ⑤の処理
-		//------------------------------------------------------------
-		// 信号本数分ループ
-		for (signal=0; signal<FPGA_LVDS_SIGNAL_COUNT; signal++)
-		{
-			// 初期化
-			onCount = 0;
-			offCount = 0;
-
-			// 先頭確認
-			if (gSensorMatchData[signal][0] == 0)
-				now = 0;
-			else
-				now = 1;
-
-			// スタート位置
-			gLvdsInfo[signal].onOff[now].start[0] = 0;
-
-			// 長さ
-			lenTemp = 1;
-
-			// 信号変化確認
-			//onOffChangeStatus = 0;
-
-			// 長さを確認(0番目は初期値として上記で確認済み。したがってdelay=1から開始。)
-			for (delay=1; delay<FPGA_LVDS_TMG_CTRL_DLY_CNT; delay++)
-			{
-				if (gSensorMatchData[signal][delay] == 0)
-					current = 0;
-				else
-					current = 1;
-
-				if (now == current)
-				{
-					// 長さ++
-					lenTemp++;
-
-					// 最後
-					if (delay == (FPGA_LVDS_TMG_CTRL_DLY_CNT-1))
-					{
-						if (now == 0)				// 0の状態
-						{
-							count = offCount;		// データOff格納番号
-							offCount++;				// 次回に備えインクリメント
-						}
-						else						// 1の状態
-						{
-							count = onCount;		// データOｎ格納番号
-							onCount++;				// 次回に備えインクリメント
-						}
-
-						// 情報を格納できる個数を確認
-						if (count >= FPGA_LVDS_ON_OFF_COUNT)
-						{
-							DEBUG_PRINT ("Sensor Tmg On Off Count Error[1]. Count = %d / Now = %d\n", count, now);
-							gSensorTmgStatus = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-							//goto _DONE;
-							continue;
-						}
-
-						// 終了
-						gLvdsInfo[signal].onOff[now].length[count] = lenTemp;
-
-						#if 0
-						// 先頭と最後は同じ?
-						//if (gSensorMatchData[signal][0] == gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)])
-						if (((gSensorMatchData[signal][0] != 0) && (gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)] != 0)) ||
-							((gSensorMatchData[signal][0] == 0) && (gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)] == 0)))
-						{
-							// カウントが0ならばOnまたはOffが１回以上無い。
-							if (onOffChangeStatus != 0)
-							{
-								// 同じならば、先頭と終端がつながっていると判断し、終端に先頭Lengthを加算する
-	                            // countは現在の位置
-								gLvdsInfo[signal].onOff[now].length[count] += gLvdsInfo[signal].onOff[now].length[0];
-
-								// １個目のLengthは初期化
-								gLvdsInfo[signal].onOff[now].length[0] = 0;
-							}
-						}
-						#endif
-					}	// if (signal == (FPGA_LVDS_SIGNAL_COUNT-1))
-				}	// if (now == current)
-				else // 変化あり
-				{
-					// 信号変化を確認
-					//onOffChangeStatus = 1;
-
-					if (current == 0)	// 0に変化した。即ち今まで1だった。
-					{
-						count = onCount;		// データOn格納番号
-						nextCount = offCount;	// 次はOff
-						onCount++;				// 次回に備えインクリメント
-					}
-					else				// 1に変化した。即ち今まで0だった。
-					{
-						count = offCount;		// データOff格納番号
-						nextCount = onCount;	// 次はOn
-						offCount++;				// 次回に備えインクリメント
-					}
-
-					// 情報を格納できる個数を確認
-					if (count >= FPGA_LVDS_ON_OFF_COUNT)
-					{
-						DEBUG_PRINT ("Sensor Tmg On Off Count Error[2]. Count = %d / Now = %d / Current = %D\n", count, now, current);
-						gSensorTmgStatus = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-						//goto _DONE;
-						continue;
-					}
-
-					// 長さを設定
-					gLvdsInfo[signal].onOff[now].length[count] = lenTemp;
-
-					// 情報を格納できる個数を確認
-					if (nextCount >= FPGA_LVDS_ON_OFF_COUNT)
-					{
-						DEBUG_PRINT ("Sensor Tmg On Off Count Error[3]. Count = %d / Now = %d / Current = %D\n", nextCount, now, current);
-						gSensorTmgStatus = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-						//goto _DONE;
-						continue;
-					}
-
-					// 次の開始
-					gLvdsInfo[signal].onOff[current].start[nextCount] = delay;
-
-					// 次のカウント初期値
-					lenTemp = 1;
-
-					// 更新
-					now = current;
-
-					// 最後
-					if (delay == (FPGA_LVDS_TMG_CTRL_DLY_CNT-1))
-					{
-						// 最終カウント
-						gLvdsInfo[signal].onOff[current].length[nextCount] = lenTemp;
-
-						#if 0
-						// 先頭と最後は同じ?
-						//if (gSensorMatchData[signal][0] == gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)])
-						if (((gSensorMatchData[signal][0] != 0) && (gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)] != 0)) ||
-							((gSensorMatchData[signal][0] == 0) && (gSensorMatchData[signal][(FPGA_LVDS_TMG_CTRL_DLY_CNT-1)] == 0)))
-						{
-							// カウントが0ならばOnまたはOffが１回以上無い。
-							if (onOffChangeStatus != 0)
-							{
-								// 同じならば、先頭と終端がつながっていると判断し、終端に先頭Lengthを加算する
-								gLvdsInfo[signal].onOff[now].length[nextCount] += gLvdsInfo[signal].onOff[now].length[0];
-
-								// １個目のLengthは初期化
-								gLvdsInfo[signal].onOff[now].length[0] = 0;
-							}
-						}
-						#endif
-					}
-				}
-			}	// for (delay=1; delay<FPGA_LVDS_SIGNAL_COUNT; delay++)
-
-			// データの有効性の確認(0の状態を確認)
-			if ((gLvdsInfo[signal].onOff[MODE_OFF].length[0] == 0) && (gLvdsInfo[signal].onOff[MODE_OFF].length[1] == 0) &&
-	            (gLvdsInfo[signal].onOff[MODE_OFF].length[2] == 0) && (gLvdsInfo[signal].onOff[MODE_OFF].length[3] == 0))
-			{
-				gSensorTmgStatus = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
-				sprintf (gLogMsgBuff, "Sensor Tmg Delay Data Invalid. Signal = %d\n", signal);
-				cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, gSensorTmgStatus, gLogMsgBuff);
-				//goto _DONE;
-			}
-
-			// 変化がなかった
-			if ((gLvdsInfo[signal].onOff[MODE_OFF].length[0] == FPGA_LVDS_TMG_CTRL_DLY_CNT) || (gLvdsInfo[signal].onOff[MODE_ON].length[0] == FPGA_LVDS_TMG_CTRL_DLY_CNT))
-			{
-				center = FPGA_LVDS_TMG_CTRL_DLY_CNT / 2;
-			}
-			else	// 変化あった
-			{
-				int saveOnOffLen, onOffLen;
-				int saveCount;
-
-				// 一番大きいものを検索
-				saveOnOffLen = 0;
-				saveCount = 0;
-				for (j=0; j<FPGA_LVDS_ON_OFF_COUNT; j++)
-				{
-					onOffLen = gLvdsInfo[signal].onOff[MODE_ON].length[j];
-					if (saveOnOffLen < onOffLen)
-					{
-						saveOnOffLen = onOffLen;
-						saveCount = j;
-					}
-				}
-
-				// 中心位置を計算
-				center = (gLvdsInfo[signal].onOff[MODE_ON].start[saveCount] + gLvdsInfo[signal].onOff[MODE_ON].length[saveCount] / 2) % FPGA_LVDS_TMG_CTRL_DLY_CNT;
-			}
-
-			// save
-			gLvdsInfo[signal].center = center;
-
-			// Delay設定
-			OUT8 ((FPGA_SENSOR_REG_SERDES_CTRL0_BYTE0_ADRS + signal * 4 + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), center);
-
-		}	// for (signal=1; signal<FPGA_LVDS_SIGNAL_COUNT; signal++)
-
-		//------------------------------------------------------------
-		// OnOff情報表示
-		//------------------------------------------------------------
-		// 信号本数分ループ
-		for (signal=0; signal<FPGA_LVDS_SIGNAL_COUNT; signal++)
-		{
-			// 情報表示
-			if (signal == 0)
-			{
-			    DEBUG_PRINT ("[Information]\n");
-			}
-
-		    DEBUG_PRINT ("Line%0d :  ", signal);
-
-			DEBUG_PRINT ("Center=%d\n", gLvdsInfo[signal].center);
-
-		    DEBUG_PRINT ("  ");
-			for (j=0; j<FPGA_LVDS_ON_OFF_COUNT; j++)
-			{
-				DEBUG_PRINT ("Off[%d]:Sta=%2d, Len=%2d", j, gLvdsInfo[signal].onOff[MODE_OFF].start[j], gLvdsInfo[signal].onOff[MODE_OFF].length[j]);
-				if  (j!=(FPGA_LVDS_ON_OFF_COUNT-1))
-					DEBUG_PRINT (" / ");
-			}
-		    DEBUG_PRINT ("\n");
-
-		    DEBUG_PRINT ("  ");
-			for (j=0; j<FPGA_LVDS_ON_OFF_COUNT; j++)
-			{
-				DEBUG_PRINT ("On [%d]:Sta=%2d, Len=%2d", j, gLvdsInfo[signal].onOff[MODE_ON].start[j], gLvdsInfo[signal].onOff[MODE_ON].length[j]);
-				if  (j!=(FPGA_LVDS_ON_OFF_COUNT-1))
-					DEBUG_PRINT (" / ");
-			}
-
-		    DEBUG_PRINT ("\n");
-		}
-
-	} // for (sensor=0; sensor<SENSOR_NUM; sensor++)
-
-_DONE:
-	//------------------------------------------------------------
-	// 画像入力停止
-	//------------------------------------------------------------
-	acquisitionStop ();
-
-	//------------------------------------------------------------
-	// センサOutput Enable
-	//------------------------------------------------------------
-	for (sensor=0; sensor<SENSOR_NUM; sensor++)
-		OUT32 ((FPGA_SENSOR_OUTPUT_CTRL_ADRS + sensor * FPGA_SENSOR_REG_SERDES_INTERVAL), FPGA_SENSOR_OUTPUT_CTRL_ENABLE_BIT);
-
-	//------------------------------------------------------------
-	// Sensor Standby
-	//------------------------------------------------------------
-	sensorStandBy ();
-
-	regHold = 0;	// レジスタホールドなし
-	acTmg = 0;		// 即時アクセス
-
-	id = 7;
-	//------------------------------------------------------------
-	// Fix 0x5F
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_FIX1_ADRS, saveData8_20h, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// Fix 0x00
-	//------------------------------------------------------------
-	if ((gSensorTmgStatus = sensorRegWriteByte (id, SENSOR_REG_FIX2_ADRS, saveData8_40h, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	//------------------------------------------------------------
-	// PG Disable
-	//------------------------------------------------------------
-	sensorRegReadByte (id, SENSOR_REG_PG_CTRL_ADRS, &data8, acTmg, regHold);
-
-	data8 &= ~SENSOR_REG_PG_CTRL_MODE;
-	data8 |= SENSOR_REG_PG_THRU_MODE;
-	data8 &= ~SENSOR_REG_PG_CLK_MODE;
-
-	sensorRegWriteByte (id, SENSOR_REG_PG_CTRL_ADRS, data8, acTmg, regHold);
-
-	//------------------------------------------------------------
-	// Sensor Standby解除
-	//------------------------------------------------------------
-	sensorStandByCancel ();
-#endif //@@@1
 	return (gSensorTmgStatus);
 }
 
@@ -602,9 +108,6 @@ int sensorVendorSPowerOn (void)
 	unsigned char data8;
 	unsigned int data32;
 
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@B\n");
-	//@@@1
 	//------------------------------------------------------------
 	// 1.Pin Setting 
 	//------------------------------------------------------------
@@ -632,10 +135,7 @@ int sensorVendorSPowerOn (void)
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Sensor Power On Timeout Error.");
 	}
 	
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@C\n");
-	//@@@1
-	
+
 	//------------------------------------------------------------
 	// VR_EN
 	//------------------------------------------------------------
@@ -650,9 +150,6 @@ int sensorVendorSPowerOn (void)
 	if ((status = sensorRegWriteByte (id, SENSOR_REG_POWER_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@D\n");
-	//@@@1
 _DONE:
 	return (status);
 }
@@ -684,10 +181,6 @@ int sensorVendorSInitialize (void)
 	
 	DEBUG_PRINT ("Sensor Initialize\n");
 
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@E\n");
-	//@@@1
-
 	//------------------------------------------------------------
 	// BlackPixel
 	//------------------------------------------------------------
@@ -708,8 +201,6 @@ int sensorVendorSInitialize (void)
 	cxpSetRateData ((CXP_PORT_SINGLE << 16)  | CXP_RATE_3_125G);
 #endif
 
-	//@@@1
-	//@@@1
 	
 	//------------------------------------------------------------
 	// Bit取得
@@ -1248,31 +739,6 @@ int sensorVendorSInitialize (void)
 		goto _DONE;
 
 
-//@@@1
-	OUT32(0x6d0000cc, 1000);
-	
-	//============================================================
-	// Chip ID = 0x03
-	//============================================================
-	id = 0x03;
-
-	if ((status = sensorRegWriteByte (id, 0x04, 3, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	if ((status = sensorRegWriteByte (id, 0x24, 0x80, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	if ((status = sensorRegWriteByte (id, 0x25, 0x0a, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	if ((status = sensorRegWriteByte (id, 0x26, 0x08, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	if ((status = sensorRegWriteByte (id, 0x27, 0x08, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-//@@@1
-	
-	
 	//============================================================
 	//============================================================
 	//============================================================
@@ -1303,14 +769,11 @@ int sensorVendorSInitialize (void)
 	// H Interval取得
 	//------------------------------------------------------------
 #if !defined (MODE_SENSOR_MASTER)
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@1\n");
-
 	if (shutterMode == 1)
 	{
 		// Shutter ModeがTrigger Modeの場合は、bit/IFの回線速度に合わせたH intervalを取得
 		if ((status = sensorHIntervalData (bit, &data32)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-		DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@2 Bit=%d, Data=0x%x\n", bit, data32);
 	}
 	else
 	{
@@ -1454,21 +917,6 @@ int sensorVendorSInitialize2 (void)
 	if ((status = sensorSetXFlip (flip)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 	#endif
-	
-	#if 0	//@@@1
-	if (flip == MODE_ENABLE)
-	{
-		// Optical Black反転
-		if ((status = opticalBlackSetInvert (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	else
-	{
-		// Optical Black正転
-		if ((status = opticalBlackSetInvert (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-	#endif //@@@1
 #endif
 
 	//------------------------------------------------------------
@@ -2555,11 +2003,6 @@ int sensorStandBy (void)
 	//------------------------------------------------------------
 	OUT32 (FPGA_SENSOR_TEMP_REFRESH_ADRS, 0);
 
-	//------------------------------------------------------------
-	// Set Sensor Input Ctrl Disable
-	//------------------------------------------------------------
-	//@@@1OUT32 (FPGA_SENSOR_INPUT_CTRL_ADRS, 0);
-
 #if !defined (MODE_SENSOR_MASTER)
 	//------------------------------------------------------------
 	// Disable Trg Control
@@ -2573,7 +2016,6 @@ int sensorStandBy (void)
 	if ((status = sensorSetHvGen (MODE_DISABLE)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 #endif // #if defined (MODE_SENSOR_MASTER)
-
 
 	//------------------------------------------------------------
 	// Master Mode
@@ -2919,6 +2361,13 @@ int sensorStandByCancel (void)
 _DONE:
 	usDelay(200);	//@@@1
 
+	//------------------------------------------------------------
+	// Set SerDes Control
+	//------------------------------------------------------------
+	OUT32 (FPGA_SENSOR_SERDES_CTRL_ADRS, 0xff);
+
+	msDelay (1000);
+	
 	//------------------------------------------------------------
 	// Check Sensor Training
 	//------------------------------------------------------------

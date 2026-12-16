@@ -86,7 +86,7 @@ int qspiFlashInitialize (void)
 
 	// Get DeviceID
 	qspiFlashGetFlashId (&manufacturer_id, &device_id);
-	
+
 	// Check Read ID
 	if ((manufacturer_id == QSPI_FLASH_READ_ID_MANUFACTURE_W25Q) && (device_id == QSPI_FLASH_READ_ID_DEVICE_W25Q))
 	{
@@ -348,6 +348,53 @@ int qspiFlashGetFlashId (unsigned char *pManufacturerId, unsigned char *pDeviceI
 
 	// Set Device ID
 	*pDeviceId = read_buffer[1];
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	QSPI Get Flash Device Name
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		pDevName			：デバイス名を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int qspiFlashGetFlashDevName (char *pDevName)
+{
+	int status = AVAL_STATUS_SUCCESS;
+
+	// Check pDevName Parameter
+	if (pDevName == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_FLASH, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Flash Dev Name NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// Check Read ID
+	if (gQspiFlashSelect == QSPI_FLASH_SELECT_W25Q)
+	{
+		strcpy (pDevName, "Winbond");
+	}
+	else if (gQspiFlashSelect == QSPI_FLASH_SELECT_ISSI)
+	{
+		strcpy (pDevName, "ISSI");
+	}
+	else if (gQspiFlashSelect == QSPI_FLASH_SELECT_N25Q)
+	{
+		strcpy (pDevName, "Micron");
+	}
+	else
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "Flash Dev Name Parameter(%d) Error.\n", gQspiFlashSelect);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}
 
 _DONE:
 	return (status);

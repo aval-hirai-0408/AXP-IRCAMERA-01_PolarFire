@@ -36,7 +36,7 @@ int watchDogInitialize (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
 
-	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "WatchDog Initialize\n");
+	//cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "WatchDog Initialize\n");
 
 #if 0
 	// Initialize

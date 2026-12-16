@@ -287,11 +287,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Camera Width Max取得
 		//----------------------------------------------------------------------------------
 		case CameraWidthMax:
-			//@@@1
-			//@@@1 value = WidthMax ();
-			value = 2592;
-			break;
-			//@@@1
+
 			if ((*status = roiGetAreaSize ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
 				value2nd = 0;
 
@@ -320,11 +316,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Camera Height Max取得
 		//----------------------------------------------------------------------------------
 		case CameraHeightMax:
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
-			//@@@1value = 2048;
-			value = 2056;
-			break;
-			//@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 			if ((*status = roiGetAreaSize ((int *)&value2nd)) != AVAL_STATUS_SUCCESS)
 				value2nd = 0;
@@ -466,17 +457,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		case CameraReverseX:
 			*status = aoiGetXflip((int*) &value);
-
-			#if defined (MODE_XFLIP_INVERT)
-			if (*status == AVAL_STATUS_SUCCESS)
-			{
-				if (value == XFLIP_ENABLE)
-					value = XFLIP_DISABLE;
-				else
-					value = XFLIP_ENABLE;
-			}
-			#endif
-
 			break;
 
 		//----------------------------------------------------------------------------------
@@ -530,14 +510,14 @@ u32 get_user_reg (u32 address, u16 *status)
 			break;
 
 		//----------------------------------------------------------------------------------
-		// ROI Height Valid
+		// ROI Height Valid取得
 		//----------------------------------------------------------------------------------
 		case RoiHeightValid:
 			*status = roiGetValid ((int *)&value);
 			break;
 
 		//----------------------------------------------------------------------------------
-		// ROI Area Flag
+		// ROI Area Flag取得
 		//----------------------------------------------------------------------------------
 		case FIRM_DATA_ROI_AREA_MODE_ADRS:
 			*status = roiGetAreaFlag ((int *)&value);
@@ -775,7 +755,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Test Pattern取得
 		//----------------------------------------------------------------------------------
-		case FPGA_AOI_TP_INDEX_ADRS:
+		case TestPatternIndex:
 			*status = aoiGetPattern ((int *)&value);
 			break;
 
@@ -1454,7 +1434,7 @@ u32 get_user_reg (u32 address, u16 *status)
 				if (gInterFaceID == INTERFACE_CXP)
 				{
 					// Disableの場合は0を返す
-					if (value3rd == LUT_DISABLE)
+					if (value3rd == MODE_DISABLE)
 						value = 0;
 				}
 				#endif
@@ -1845,18 +1825,19 @@ u32 get_user_reg (u32 address, u16 *status)
 			value = IN32(address);
 			break;
 
+
+		//----------------------------------------------------------------------------------
+		// FlatFieldCorrectionDarkMode取得
+		//----------------------------------------------------------------------------------
+		case FlatFieldCorrectionDarkMode:
+			*status = ffcGetMode ((int *)&value, (int *)&value2nd);
+			break;
+
 		//----------------------------------------------------------------------------------
 		// FlatFieldCorrectionBrightMode取得
 		//----------------------------------------------------------------------------------
 		case FlatFieldCorrectionBrightMode:
-			if (FlatFieldCorrectionModeSelector == 1)
-				*status = ffcGetMode ((int *)&value2nd, (int *)&value);
-
-			#if defined (MODE_FFC_SHADING_LINE)
-			else if (FlatFieldCorrectionModeSelector == 4)
-				*status = ffcGetMode ((int *)&value2nd, (int *)&value);
-			#endif
-		
+			*status = ffcGetMode ((int *)&value2nd, (int *)&value);
 			break;
 
 		//----------------------------------------------------------------------------------
@@ -2181,9 +2162,16 @@ u32 get_user_reg (u32 address, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
+		// Gain Raw取得
+		//--------------------------------------------------------------------------------
+		case GainRaw:
+			*status = digitalGetGainReg ((int*)&value);
+			break;
+
+		//--------------------------------------------------------------------------------
 		// BlackLevel Offset2取得
 		//--------------------------------------------------------------------------------
-		case FPGA_DOG_OFFSET2_ADRS:
+		case BlackLevel:
 			*status = digitalGetOffset ((int*)&value);
 			break;
 
@@ -3089,7 +3077,6 @@ u32 get_user_reg (u32 address, u16 *status)
 				case 0:
 					break;
 				case 1:
-					//*status = (u32) isExecuteCommandDone((u32) 1, FIRM_CMD_AGING,(u32*) &value);
 					value = cmdExecuteStatus ();
 					break;
 				default:
@@ -4149,13 +4136,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// ReverseX設定
 		//--------------------------------------------------------------------------------
 		case CameraReverseX:
-
-		#if defined (MODE_XFLIP_INVERT)
-			if (value == XFLIP_ENABLE)
-				value = XFLIP_DISABLE;
-			else
-				value = XFLIP_ENABLE;
-		#endif
 			*status = aoiSetXflip (value);
 			break;
 
@@ -4918,7 +4898,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Test Pattern設定
 		//--------------------------------------------------------------------------------
-		case FPGA_AOI_TP_INDEX_ADRS:
+		case TestPatternIndex:
 			*status = aoiSetPatternMain (value);
 			break;
 
@@ -6501,6 +6481,22 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//----------------------------------------------------------------------------------
+		// FlatFieldCorrectionDarkMode設定
+		//----------------------------------------------------------------------------------
+		case FlatFieldCorrectionDarkMode:
+
+			// 取得
+			if ((*status = ffcGetMode ((int *)&value2nd, (int *)&value3rd)) != AVAL_STATUS_SUCCESS)
+				break;
+
+			// 設定
+			if ((*status = ffcSetMode (value, value3rd)) != AVAL_STATUS_SUCCESS)
+				break;
+		
+			break;
+
+
+		//----------------------------------------------------------------------------------
 		// FlatFieldCorrectionBrightMode設定
 		//----------------------------------------------------------------------------------
 		case FlatFieldCorrectionBrightMode:
@@ -6896,9 +6892,16 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
+		// Gain Raw設定
+		//--------------------------------------------------------------------------------
+		case GainRaw:
+			*status = digitalSetGainReg (value);
+			break;
+
+		//--------------------------------------------------------------------------------
 		// BlackLevel2設定
 		//--------------------------------------------------------------------------------
-		case FPGA_DOG_OFFSET2_ADRS:
+		case BlackLevel:
 			*status = digitalSetOffset((int) value);
 			break;
 
@@ -7853,17 +7856,12 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// Diagnostic設定
 		//--------------------------------------------------------------------------------
 		case Diagnostic:
-			//*status = executeCommandDiagnostic(Diagnostic_Selector);
-
 			switch (Diagnostic_Selector)
 			{
 				case 0:
 					break;
 				case 1:
-					//dummy = 1;    // 1回のみ実行15秒
-					//dummy = -1; // Discard 永久ループ
-					//status = executeCommand(FIRM_CMD_AGING, CPU_CMD_SYNC_OFF, (u32*) &dummy, 1);
-				
+			
 					// Cmd Initialze
 					if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 						break;
@@ -8523,7 +8521,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		case FileOperationExecute:
 			fileExec[fileSelector] = value;
-			//@@@@@ledSetState(LED_POWER, LED_CONFIG, 0);
+			ledSetState(LED_POWER, LED_CONFIG, 0);
 			switch (fileSelector)
 			{
 				case FileSelector_SYSTEM:
@@ -10858,6 +10856,9 @@ int FileSelectorDPC (void)
 			break;
 	}
 
+	// Cmd Done
+	cmdExecuteDone ();
+
 	return (status);
 }
 
@@ -10880,8 +10881,12 @@ int FileSelectorFFC (void)
 	switch (fileSel[fileSelector])
 	{
 		case FileOperationeSelector_Open:
+		//@@@1
+		DEBUG_PRINT_FORCE("FFC Open\n");
+		//@@@1
+
 			// Zero-fill to the empty buffer
-			memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE); // temporary DDR memories
+			//memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE); // temporary DDR memories
 			fileOffset[fileSelector][fileSel[fileSelector]] = 0; // Address
 			fileLength[fileSelector][fileSel[fileSelector]] = 0; // 0 bytes
 			fileStatus[fileSelector][fileSel[fileSelector]] = 0; // Success or Failure
@@ -10891,7 +10896,8 @@ int FileSelectorFFC (void)
 
 		case FileOperationeSelector_Close:
 			// Clear the temporary buffer
-			memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE);
+			//memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE);
+			break;
 
 		case FileOperationeSelector_Read:
 			adrs = fileOffset[fileSelector][fileSel[fileSelector]]; // Gets the size of written on DDR memories
@@ -10928,6 +10934,10 @@ int FileSelectorFFC (void)
 			//if ((status = executeCommand (FIRM_CMD_FFC_UPLOAD, CPU_CMD_SYNC_OFF, (u32*) &cmd, sizeof(CPU_CMD) / 4)) != 0)
 				//break;
 
+		//@@@1
+		DEBUG_PRINT_FORCE("FFC Write\n");
+		//@@@1
+		
 			// Cmd Initialze
 			if ((status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 				break;
@@ -10949,12 +10959,15 @@ int FileSelectorFFC (void)
 
 		case FileOperationeSelector_Delete:
 			// Clear the temporary buffer
-			memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE);
+			//memset((void*) fileBuffer[fileSelector], 0, UPDATE_DATA_SIZE);
 			break;
 
 		default:
 			break;
 	}
+
+	// Cmd Done
+	cmdExecuteDone ();
 
 	return (status);
 }
@@ -11077,6 +11090,9 @@ _DONE:
 			break;
 	}
 
+	// Cmd Done
+	cmdExecuteDone ();
+
 	return (status);
 }
 #endif // #if defined (MODE_SPECTRUM)
@@ -11172,10 +11188,6 @@ int FileSelectorFpga (void)
 
 			#else	// #if !defined (MODE_UPDATE_ALL_MULTI)
 			
-			//@@@1
-			DEBUG_PRINT_FORCE("fileExecWriteDoneSize = %d, fileExec[%d]  = %d\n", size, fileSelector, fileExec[fileSelector]);
-			//@@@1
-
 			// Flag Set
 			fileExecWriteDoneSize = size;
 			#endif	// #if !defined (MODE_UPDATE_ALL_MULTI)
@@ -11192,10 +11204,6 @@ int FileSelectorFpga (void)
 			cmdExecuteDoneOnly ();
 
 			msDelay(3000);
-
-			//@@@@@@@@@@@@@@@@
-			DEBUG_PRINT_FORCE("ReConfig!!!!!!!!!!\n");
-			//@@@@@@@@@@@@@@@@
 
 			// FPGA ReConfig
 			fpgaReconfig ();
@@ -11229,9 +11237,8 @@ int FileSelectorFpga (void)
 			break;
 	}
 
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@fileExec[%d]  = %d\n", fileSelector, fileExec[fileSelector]);
-	//@@@1
+	// Cmd Done
+	cmdExecuteDone ();
 
 	return (status);
 }
@@ -11331,6 +11338,9 @@ int FileSelectorXML (void)
 			break;
 	}
 
+	// Cmd Done
+	cmdExecuteDone ();
+
 	return (status);
 }
 
@@ -11423,6 +11433,9 @@ int FileSelectorIfFpgaWrite (void)
 		default:
 			break;
 	}
+
+	// Cmd Done
+	cmdExecuteDone ();
 
 	return (status);
 }
@@ -11525,6 +11538,9 @@ int FileSelectorPhyWrite (void)
 	}
 
 _DONE:
+	// Cmd Done
+	cmdExecuteDone ();
+
 	return (status);
 }
 #endif // #if defined (MODE_GIGE_10G)

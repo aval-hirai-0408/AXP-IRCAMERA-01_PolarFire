@@ -30,9 +30,7 @@
 unsigned int ElectricalComplianceTest_Led = 0;
 int gCxpAckDoneFlag = 0;
 int gCxpWaitAck = 0;
-//@@@@@@@@@@@@@@@@
-unsigned int gCxpAllRecvCount = 0;
-//@@@@@@@@@@@@@@@@
+//unsigned int gCxpAllRecvCount = 0;
 
 
 //----------------------------------------------------------------------------------
@@ -128,8 +126,11 @@ int cxpInitialize2 (void)
 	// CoaxPress IP Initialize
 	//------------------------------------------------------------
 
-	// Spped Mode
+	// Spped Mode(IP)
 	OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, 0);
+
+	// Spped Mode(FPGA)
+	OUT32 (CXP_REG_UPCONNECTION_ADRS, 0);
 
 	// Heaet Bert Disable
 	OUT32 (FPGA_CXP_HSDC_HB_EN_ADRS, 0);
@@ -171,8 +172,11 @@ int cxpInitialize2 (void)
 	// Set CXP Rate
 	//--------------------------------------------------------------------------------
 
-	// Up Link Rate変更
+	// Up Link Rate変更(IP)
 	OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, 0);
+
+	// Up Link Rate変更(FPGA)
+	OUT32 (CXP_REG_UPCONNECTION_ADRS, 0);
 
 	// IPレジスタ設定値取得
 	data32 = CXP_RATE_3_125G;
@@ -186,9 +190,6 @@ int cxpInitialize2 (void)
 	// Connection Config設定
 	cxpSetRateData (((1<<16) | CXP_RATE_3_125G));
 
-//@@@1
-//goto _DONE;
-//@@@1
 
 	//------------------------------------------------------------
 	// CXP Rate & Connection
@@ -213,6 +214,7 @@ int cxpInitialize2 (void)
 
 	// Connection Config Default設定
 	ConnectionConfigDefault_st = ConnectionConfig_st;
+
 //@@@1
 	DEBUG_PRINT_FORCE("ConnectionConfigDefault_st = 0x%x\n", ConnectionConfigDefault_st);
 //@@@1
@@ -261,9 +263,15 @@ int cxpInitialize2 (void)
 
 		// Up Link Rate変更
 		if ((cxpSpeed == CXP_RATE_10_000GBPS) || (cxpSpeed == CXP_RATE_12_500GBPS))
+		{
 			OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, FPGA_CXP_LSUC_LINK_SPEED_41M);
+			OUT32 (CXP_REG_UPCONNECTION_ADRS, CXP_REG_UPCONNECTION_RATE_41M);
+		}
 		else
+		{
 			OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, 0);
+			OUT32 (CXP_REG_UPCONNECTION_ADRS, 0);
+		}
 
 		// CXP Rate設定
 		if ((status = cxpSetRateReg (regData)) != AVAL_STATUS_SUCCESS)
@@ -429,6 +437,8 @@ int cxpProcs (int port)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int *pCxpRxBuff;
+	unsigned int *pCxpRxCrcBuff;
+	unsigned int *pCxpRxCrcBuffSave;
 	unsigned int i, data, dataSwap;
 	CXP_PACKET_ST cxpPaket;
 	unsigned int crc_value;
@@ -463,6 +473,12 @@ int cxpProcs (int port)
 	// CXP受信データをDDRに取得するアドレス
 	//------------------------------------------------------------
 	pCxpRxBuff = (unsigned int *)(FIRM_CXP_RECV_DATA_CMD_ADRS + port * FIRM_CXP_DATA_INTERVAL);
+#if defined (MODE_CXP_CRC_SOFT)
+	pCxpRxCrcBuffSave = pCxpRxBuff;
+#else
+	pCxpRxCrcBuff = (unsigned int *)CXP_REG_FPGA_CRC_ADRS;
+	pCxpRxCrcBuffSave = pCxpRxCrcBuff;
+#endif
 
 	//------------------------------------------------------------
 	// パケット数取得
@@ -529,6 +545,9 @@ int cxpProcs (int port)
 
 		// DDRにデータ格納
 		*pCxpRxBuff++ = cxpPaket.tag;
+		#if !defined (MODE_CXP_CRC_SOFT)
+		*pCxpRxCrcBuff++ = cxpPaket.tag;
+		#endif
 		rxCount++;
 
 		if (rxCount >= (FIRM_CXP_RECV_DATA_CMD_SIZE/4))
@@ -551,6 +570,9 @@ int cxpProcs (int port)
 
 	// DDRにデータ格納
 	*pCxpRxBuff++ = data;
+	#if !defined (MODE_CXP_CRC_SOFT)
+	*pCxpRxCrcBuff++ = data;
+	#endif
 	rxCount++;
 
 	cxpPaket.size = data & CXP_CTRL_SIZE_MASK;
@@ -568,6 +590,9 @@ int cxpProcs (int port)
 
 	// DDRにデータ格納
 	*pCxpRxBuff++ = cxpPaket.adrs;
+	#if !defined (MODE_CXP_CRC_SOFT)
+	*pCxpRxCrcBuff++ = cxpPaket.adrs;
+	#endif
 	rxCount++;
 
 	//------------------------------------------------------------
@@ -586,6 +611,10 @@ int cxpProcs (int port)
 				goto _DONE;
 			}
 
+			#if !defined (MODE_CXP_CRC_SOFT)
+			*pCxpRxCrcBuff++ = *pCxpRxBuff;
+			#endif
+
 			// 先頭だけ格納
 			if (i == 0)
 				cxpPaket.data = *pCxpRxBuff;
@@ -599,6 +628,10 @@ int cxpProcs (int port)
 				cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "Data Area No Data\n");
 				goto _DONE;
 			}
+
+			#if !defined (MODE_CXP_CRC_SOFT)
+			*pCxpRxCrcBuff++ = *pCxpRxBuff;
+			#endif
 
 			rxCount++;
 			pCxpRxBuff++;
@@ -630,8 +663,8 @@ int cxpProcs (int port)
 	//------------------------------------------------------------
 	// CRC計算
 	//------------------------------------------------------------
-#if 0	//@@@1
-	cxpCalculateCrc32 (&crc_value, (unsigned int *)(FIRM_CXP_RECV_DATA_CMD_ADRS + port * FIRM_CXP_DATA_INTERVAL), rxCount);
+	crc_value = 0;
+	cxpCalculateCrc32 (&crc_value, (unsigned int *)pCxpRxCrcBuffSave, rxCount);
 
 	if (crc_value != cxpPaket.crc)
 	{
@@ -650,7 +683,6 @@ int cxpProcs (int port)
 
 		goto _DONE;
 	}
-#endif //@@@1
 	
 	//============================================================
 	//============================================================
@@ -713,38 +745,6 @@ int cxpProcs (int port)
 			// Ack Packet設定
 			cxpSetAckPacket (port, &cxpPaket);
 		}
-
-		//------------------------------------------------------------
-		// IF Fpga Reconfig制御
-		//------------------------------------------------------------
-		#if 0	//@@@1
-		if ((gIfFpgaReConfig == 1) && (cxpPaket.adrs == FileOperationExecute))
-		{
-			cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "IF FPGA ReConfig Start\n");
-
-			// Debug Mode
-			ledSetDebugMode (LED_DEBUG_MODE_DISABLE);
-
-			// 黄色
-			setLed (LED_NUM0, LED_PATTERN1);
-
-			if ((status = fpgaUpdatePolarFireReconfig ()) != AVAL_STATUS_SUCCESS)
-			{
-				// 赤点滅
-				setLed (LED_NUM0, LED_PATTERN2);
-			}
-			else
-			{
-				// 緑点灯
-				setLed (LED_NUM0, LED_PATTERN5);
-			}
-
-			gIfFpgaReConfig = 0;
-
-			cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "IF FPGA ReConfig End\n");
-
-		}
-		#endif //@@@1
 	}
 	//------------------------------------------------------------
 	// Read
@@ -902,12 +902,6 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 		// Iidc2Address設定
 		//------------------------------------------------------------
 		//case Iidc2Address:
-			//break;
-
-		//------------------------------------------------------------
-		// CXP Interface FPGA Version設定
-		//------------------------------------------------------------
-		//case IfFpgaVersion:
 			//break;
 
 		//------------------------------------------------------------
@@ -1271,6 +1265,10 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			OUT32 (FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS, data1);
 
 			StreamPacketSizeMax_st = *pDataRecv;
+		
+			//@@@1
+			StreamPacketSizeMaxSave_st = *pDataRecv;
+			//@@@1
 			break;
 
 		//------------------------------------------------------------
@@ -1552,7 +1550,6 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			if ((adrs >= FileAccessBuffer) && (adrs < BASE_FILE_BUFFER_MAX))
 			{
 				status = cxpUploadBuffer (adrs, (unsigned char *)pDataRecv, pCxpSt->size);
-				//@@@1goto _DONE;
 				break;
 			}
 
@@ -1582,14 +1579,6 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 
 				break;
 			}
-
-			#if 0	//@@@1
-			//------------------------------------------------------------
-			// Start時の処理
-			//------------------------------------------------------------
-			if (adrs == GENICAM_ACQUISITION_START_ADRS)
-				cxpSetFifoReset ();
-			#endif //@@@1
 
 			//------------------------------------------------------------
 			// Wait Ack
@@ -1703,6 +1692,10 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 				(adrs == DeviceDrrsCommand)							||
 				(adrs == FileOperationExecute))
 			{
+				// Cmd Initialze
+				//@@@1if (adrs == Diagnostic)
+					cmdExecuteInit ();
+				
 				// Ack返信Flag設定
 				gCxpAckDoneFlag = 1;
 
@@ -1749,29 +1742,6 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			// Set User
 			//------------------------------------------------------------
 			set_user_reg (adrs, *pDataRecv, (unsigned short *)&status16);
-
-			#if 0	//@@@1
-			//------------------------------------------------------------
-			// Bit変更時の処理
-			//------------------------------------------------------------
-			if (adrs == CameraPixelFormat)
-			{
-				int startMode = 0;
-
-				// Start Status
-				acquisitionGetStartFlag (&startMode);
-
-				// 取り込み停止
-				acquisitionAbort ();
-
-				// FIFO Reset
-				cxpSetFifoReset ();
-
-				// 取り込み開始
-				if (startMode != 0)
-					acquisitionStart ();
-			}
-			#endif //@@@1
 
 			status = status16;
 
@@ -1924,31 +1894,6 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 		case Iidc2Address:
 			*pData = 0x0;
 			break;
-
-		//------------------------------------------------------------
-		// CXP Interface FPGA Version取得
-		//------------------------------------------------------------
-		#if 0	//@@@1
-		case IfFpgaVersion:
-			data1 = IN32(FIRM_DATA_IF_VERSION_ADRS);
-
-			data2 = data1>>4 & 0x0f;
-			if(data2 >= 0x0a)
-				data2++;
-			swapData32  = (data2 + 0x30) << 0;	// 数値を文字列に変換
-
-			swapData32 |= (0x2e << 8);			// '.'
-
-			data2 = data1>>0 & 0x0f;
-			if(data2 >= 0x0a)
-				data2++;
-
-			swapData32 |= (data2 + 0x30) << 16;	// 数値を文字列に変換
-
-			*pData = SWAP_L (swapData32);
-
-			break;
-		#endif	//@@@1
 
 		//------------------------------------------------------------
 		// DeviceVendorName取得
@@ -2475,7 +2420,6 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 			break;
 #endif
 
-
 #if 0	//@@@1
 		//--------------------------------------------------------------------------------
 		// Encoder Value取得
@@ -2581,8 +2525,8 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 	}
 	
 	// Show XML
-	//if ((adrs >= 0x61000000) && (adrs < 0x61800000))
-		//goto _DONE;
+	if ((adrs >= 0x61000000) && (adrs < 0x61800000))
+		goto _DONE;
 
 	if ((gDipsw == 3) || (IN32 (FIRM_DATA_UART_CONSOLE_MODE_ADRS) == 1))
 	{
@@ -2626,14 +2570,14 @@ int cxpGetCmdPacket (int port, unsigned int *pData)
 	// Status Check
 	for (timeout=0; timeout<CXP_COMMAND_PACKET_TIMEOUT; timeout++)
 	{
-		#if 0
+		#if 1
 		data32 = IN32 (FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS);
-		data32 &= (FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT | FPGA_CXP_LSUC_RX_SW_PKT_FIFI_EMPTY_BIT);
-		if (data32 == FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT)
+		if (data32 & FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT)
 			break;
 		#else
 		data32 = IN32 (FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS);
-		if (data32 & FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT)
+		data32 &= (FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT | FPGA_CXP_LSUC_RX_SW_PKT_FIFI_EMPTY_BIT);
+		if (data32 == FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT)
 			break;
 		#endif
 
@@ -2675,7 +2619,7 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	int i;
-	unsigned int *ptrL, *ptrL2;
+	unsigned int *ptrL, *ptrL2, *ptrLSave;
 	unsigned int dataSwap;
 	unsigned int ackCode;
 	unsigned int crc_value;
@@ -2731,7 +2675,12 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 	//------------------------------------------------------------
 	// バッファ設定
 	//------------------------------------------------------------
+#if defined (MODE_CXP_CRC_SOFT)
 	ptrL = (unsigned int *)(unsigned long)(FIRM_CXP_SEND_DATA_CMD_ADRS + port * FIRM_CXP_DATA_INTERVAL);
+#else
+	ptrL = (unsigned int *)CXP_REG_FPGA_CRC_ADRS;
+#endif
+	ptrLSave = ptrL;
 
 	//------------------------------------------------------------
 	// コメント
@@ -2834,7 +2783,6 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 	}
 	else
 	{
-		//@@@1ackCode = CXP_ACK_CODE_INVALID_DATA;
 		ackCode = CXP_ACK_CODE_INVALID_CODE;
 	}
 
@@ -2873,6 +2821,11 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 		{
 			if ((status = cxpWriteFifo32 (port, *ptrL2)) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
+			
+			#if !defined (MODE_CXP_CRC_SOFT)
+			*ptrL = *ptrL2;
+			ptrL++;
+			#endif
 		}
 
 		// Ver.2.7 Start
@@ -2881,6 +2834,10 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 			if ((status = cxpWriteFifo32 (port, *ptrL2)) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
 			
+			#if !defined (MODE_CXP_CRC_SOFT)
+			*ptrL = *ptrL2;
+			#endif
+			
 			count++;
 		}
 		// Ver.2.7 End
@@ -2888,7 +2845,8 @@ int cxpSetAckPacket (int port, CXP_PACKET_ST *pCxpSt)
 		//------------------------------------------------------------
 		// CRC
 		//------------------------------------------------------------
-	   	//@@@1cxpCalculateCrc32 (&crc_value, (unsigned int *)(FIRM_CXP_SEND_DATA_CMD_ADRS + port * FIRM_CXP_DATA_INTERVAL), count);
+		crc_value = 0;
+		cxpCalculateCrc32 (&crc_value, (unsigned int *)ptrLSave, count);
 
 		dataSwap = SWAP_L (crc_value);
 		if ((status = cxpWriteFifo32 (port, dataSwap)) != AVAL_STATUS_SUCCESS)
@@ -2935,6 +2893,14 @@ int cxpCalculateCrc32 (unsigned int *pCrc, unsigned int *pData, unsigned int cou
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP CRC pCrc NULL Parameter Error.\n");
+		goto _DONE;
+	}
+	
+	// Check pData Parameter
+	if (pData == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP CRC pData NULL Parameter Error.\n");
 		goto _DONE;
 	}
 
@@ -2988,7 +2954,66 @@ _DONE:
 int cxpCalculateCrc32 (unsigned int *pCrc, unsigned int *pData, unsigned int count)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
+	int i;
 	
+	// Check pCrc Parameter
+	if (pCrc == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP CRC pCrc NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// Check pData Parameter
+	if (pData == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP CRC pData NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// Check count Parameter
+	if (count > FPGA_CXP_CRC_SIZE_MAX)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff,"CXP CRC count(%d) Parameter Error.\n", count);
+		cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}	
+	
+	// Clear End
+	data32 = IN32 (FPGA_CXP_CRC_CTRL_ADRS);
+	OUT32 (FPGA_CXP_CRC_CTRL_ADRS, (data32 | FPGA_CXP_CRC_CTRL_END_BIT));
+	
+	// Set Size
+	OUT32 (FPGA_CXP_CRC_SIZE_ADRS, count);
+
+	// Set Start
+	OUT32 (FPGA_CXP_CRC_CTRL_ADRS, (data32 | FPGA_CXP_CRC_CTRL_START_BIT));
+
+	// Check End Bit
+	for (i=0; i<CXP_CRC_CALC_TIMEOUT;i++)
+	{
+		data32 = IN32 (FPGA_CXP_CRC_CTRL_ADRS);
+		if ((data32 & FPGA_CXP_CRC_CTRL_END_BIT) != 0)
+			break;
+		
+		usDelay (2);
+	}
+	
+	// Check Timeout
+	if (i >= CXP_CRC_CALC_TIMEOUT)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP CRC Calc Timeout.\n");
+		goto _DONE;
+	}
+	
+	// Get CRC
+	*pCrc = IN32 (FPGA_CXP_CRC_VALUE_ADRS);
+
+_DONE:
 	return (status);
 }
 
@@ -3094,8 +3119,8 @@ int cxpWriteFifo32 (int port, unsigned int data)
 	OUT32 (FPGA_CXP_LSUC_SW_TX_PKT_DATA_ADRS, data);
 
 	// 送信データをバッファに格納
-	//@@@1swapData = SWAP_L(data);
-	//@@@1cxpSendBuffer (port, swapData);
+	//swapData = SWAP_L(data);
+	//cxpSendBuffer (port, swapData);
 	
 	cxpSendBuffer (port, data);
 
@@ -3738,6 +3763,7 @@ int cxpSetHeightParam (int port)
 	if ((status = cxpSetHeight (port, totaolSize)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+#if 0
 	// Camera Offset Y取得
 	if ((status = fpgaRoiGetOffsetY (&offsetYStart)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -3751,6 +3777,7 @@ int cxpSetHeightParam (int port)
 	// Offsety設定
 	if ((status = cxpSetOffsetY (port, offsetYStart)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+#endif
 
 _DONE:
 	if (startMode != 0)
@@ -4008,46 +4035,6 @@ int cxpUploadBuffer (unsigned int adrs, unsigned char *pData, unsigned int size)
 	adrs2 = adrs & BASE_FILE_BUFFER_MASK;
 	fileResult[fileSelector][fileSel[fileSelector]] = adrs2 + size;
 
-_DONE:
-	return (status);
-}
-
-
-//**********************************************************************************
-//	Cxpケーブル接続状態を取得
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		port				：ポート番号
-//		pMode				：CXPケーブル接続状態を格納するポインタ
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int cxpGetCableConnection (int port, int *pMode)
-{
-	int status = AVAL_STATUS_SUCCESS;
-
-	// Check port Parameter
-	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "CXP Cable Connection port(%d) Parameter Error.(Min:%d / Max:%d)\n", port, CXP_PORT_MIN, CXP_PORT_MAX);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Check pDatapModeParameter
-	if (pMode == NULL)
-    {
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP Cable Connection pMode NULL Parameter Error.\n");
-		goto _DONE;
-    }
-
-	// Cable Connection状態を取得する
-	//@@@1*pMode = IN32 ((FPGA_CXP_LINK_STATUS_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port)) & FPGA_CXP_LINK_STATUS_CONNECTION;
-	*pMode = 1;
-	
 _DONE:
 	return (status);
 }
@@ -4655,7 +4642,7 @@ int cxpSetRateReg (unsigned int data)
 	//--------------------------------------------------------------------------------
 	for (ix = 0; ix <CXP_REG_DRI_CTRL_BUSY_TIMEOUT; ix++)
 	{
-		data32 = IN32(CXP_REG_DRI_CTRLADRS);
+		data32 = IN32(CXP_REG_DRI_CTRL_ADRS);
 
 		if ((data32&CXP_REG_DRI_CTRL_BUSY) == 0)
 			break;
@@ -4673,14 +4660,14 @@ int cxpSetRateReg (unsigned int data)
 	//--------------------------------------------------------------------------------
 	// Dynamic Reconfig
 	//--------------------------------------------------------------------------------
-	OUT32 (CXP_REG_DRI_CTRLADRS, data);
+	OUT32 (CXP_REG_DRI_CTRL_ADRS, data);
 
 	//--------------------------------------------------------------------------------
 	// Check Busy
 	//--------------------------------------------------------------------------------
 	for (ix = 0; ix <CXP_REG_DRI_CTRL_BUSY_TIMEOUT; ix++)
 	{
-		data32 = IN32(CXP_REG_DRI_CTRLADRS);
+		data32 = IN32(CXP_REG_DRI_CTRL_ADRS);
 
 		if ((data32&CXP_REG_DRI_CTRL_BUSY) == 0)
 			break;
@@ -4720,19 +4707,20 @@ int cxpSetConnectionConfig (int port, unsigned int configData)
 	double dbFrameRate, dbFrameRateMax;
 	unsigned int uiExp;
 	int dataI1;
-	int widthSize, heightSize;
+	unsigned int widthSize, heightSize, sizeD, bitSize;
 
+	//--------------------------------------------------------------------------------
 	// 取り込み停止
+	//--------------------------------------------------------------------------------
 	acquisitionAbort ();
 
-	// Get Width
-	if ((status = aoiGetWidth (&widthSize)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Get Height
-	if ((status = aoiGetHeight (&heightSize)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
+	//--------------------------------------------------------------------------------
+	// Save CXP IP Regster Parameter
+	//--------------------------------------------------------------------------------
+	widthSize = IN32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS);
+	heightSize = IN32(FPGA_CXP_S0_YSIZE_OFFSET_ADRS);
+	sizeD = IN32(FPGA_CXP_S0_DSIZE_ADRS);
+	bitSize = IN32(FPGA_CXP_S0_TAPG_PIXEL_ADRS);
 
 	//--------------------------------------------------------------------------------
 	// 現在のフレームレート/露光時間設定取得
@@ -4773,9 +4761,15 @@ int cxpSetConnectionConfig (int port, unsigned int configData)
 	// UpLink設定
 	//--------------------------------------------------------------------------------
 	if ((data1 == CXP_RATE_10_000GBPS) || (data1 == CXP_RATE_12_500GBPS))
+	{
 		OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, FPGA_CXP_LSUC_LINK_SPEED_41M);
+		OUT32 (CXP_REG_UPCONNECTION_ADRS, CXP_REG_UPCONNECTION_RATE_41M);
+	}
 	else
+	{
 		OUT32 (FPGA_CXP_LSUC_SPEED_MODE_ADRS, 0);
+		OUT32 (CXP_REG_UPCONNECTION_ADRS, 0);
+	}
 
 	//--------------------------------------------------------------------------------
 	// ConnectionConfig設定
@@ -4787,32 +4781,24 @@ int cxpSetConnectionConfig (int port, unsigned int configData)
 	if ((status = cxpSetRateData (configData)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-
-//@@@@@@@@@@@@
+	//--------------------------------------------------------------------------------
+	// Restore CXP IP Regster Parameter
+	//--------------------------------------------------------------------------------
 	OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, widthSize);
 	OUT32(FPGA_CXP_S0_YSIZE_OFFSET_ADRS, heightSize);
-	OUT32(FPGA_CXP_S0_DSIZE_ADRS, (widthSize*8/32));
-	OUT32(FPGA_CXP_S0_TAPG_PIXEL_ADRS, CXP_REG_PIXEL_MONO8);
-//@@@@@@@@@@@@	
-	
+	OUT32(FPGA_CXP_S0_DSIZE_ADRS, sizeD);
+	OUT32(FPGA_CXP_S0_TAPG_PIXEL_ADRS, bitSize);
 
 	//--------------------------------------------------------------------------------
 	// Set H Interval
 	//--------------------------------------------------------------------------------
-	// センサ有効?
-	//@@@1if ((status = sensorGetValidMode ((int *)&data3)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
-
-	//@@@1if (data3 == MODE_ENABLE)
-	{
-		// Get Bit
-		if ((status = aoiGetBitWidth (&dataI1)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// Set H Interval
-		if ((status = sensorSetHInterval (dataI1))!= AVAL_STATUS_SUCCESS)
+	// Get Bit
+	if ((status = aoiGetBitWidth (&dataI1)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
-	}
+
+	// Set H Interval
+	if ((status = sensorSetHInterval (dataI1))!= AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 	//--------------------------------------------------------------------------------
 	// 現在のフレームレート/露光時間設定設定
@@ -4850,6 +4836,7 @@ int cxpGetReadFifoStatus (int port, unsigned int *pStatus)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data, count;
 
+	#if 0
 	// Check port Parameter
 	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
 	{
@@ -4866,6 +4853,7 @@ int cxpGetReadFifoStatus (int port, unsigned int *pStatus)
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP Rx FIFO Status NULL Parameter Error.\n");
 		goto _DONE;
 	}
+	#endif
 
 	// 受信ステータス
 	*pStatus = IN32 (FPGA_CXP_LSUC_RX_SW_PKT_STATUS_ADRS) & FPGA_CXP_LSUC_RX_SW_PKT_VAL_BIT;

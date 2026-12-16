@@ -2590,4 +2590,103 @@ int cmdFfcWhiteTargetHelp (void *str)
 	return (AVAL_STATUS_SUCCESS);
 }
 
+
+//@@@1
+//**********************************************************************************
+//	Console ON/OFF
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdFfcMode2 (void *str)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int argc;
+	int mode;
+
+	// Get Argument
+	argc = cmdCheckArg ((char *)str);
+
+	// Help?
+	if (argc == 2)
+	{
+		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
+		{
+			cmdFfcMode2Help (NULL);
+			goto _DONE;
+		}
+	}
+
+	if (argc == 1)
+	{
+		// FFC Mode2取得
+		if ((status = ffcGetMode2 (&mode)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+
+		DEBUG_PRINT_FORCE ("%d ", mode);
+	}
+	else if (argc == 2)
+	{
+		// FFC Mode
+		if (sscanf (gCmdArg[1], "%d", &mode) != 1)
+		{
+			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
+			goto _DONE;
+		}
+
+		// FFC Mode設定
+		if ((status = ffcSetMode2 (mode)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+	}
+	else
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_ARGUMENT);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
+		goto _DONE;
+	}
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	FFC Mode2 Help
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdFfcMode2Help (void *str)
+{
+	DEBUG_PRINT_FORCE ("\n");
+	DEBUG_PRINT_FORCE ("[Get]\n");
+	DEBUG_PRINT_FORCE ("  Function          : The FFC mode is acquired.\n");
+	DEBUG_PRINT_FORCE ("  Command           : ffcmode2\n");
+	DEBUG_PRINT_FORCE ("  Input  Param      : none\n");
+	DEBUG_PRINT_FORCE ("  Output Param      : ffc mode\n");
+	DEBUG_PRINT_FORCE ("\n");
+
+	DEBUG_PRINT_FORCE ("[Set]\n");
+	DEBUG_PRINT_FORCE ("  Function          : The FFC mode is set.\n");
+	DEBUG_PRINT_FORCE ("  Command           : ffcmode2  [param]\n");
+	DEBUG_PRINT_FORCE ("  Input  Param      : ffc mode\n");
+	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
+	DEBUG_PRINT_FORCE ("\n");
+
+	DEBUG_PRINT_FORCE ("[FFC Mode]\n");
+	DEBUG_PRINT_FORCE ("  0 = Mode On\n");
+	DEBUG_PRINT_FORCE ("  1 = Mode Off\n");
+	DEBUG_PRINT_FORCE ("\n");
+
+	return (AVAL_STATUS_SUCCESS);
+}
+//@@@1
+
 // eof

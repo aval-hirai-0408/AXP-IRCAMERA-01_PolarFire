@@ -47,10 +47,12 @@ int fpgaRegMap (void)
 	DEBUG_PRINT_FORCE("  UART                    : 0x%08x\n", COREUARTAPB0_BASE_ADDR);
 	DEBUG_PRINT_FORCE("  Generic                 : 0x%08x\n", FPGA_GENERIC_ADRS);
 	DEBUG_PRINT_FORCE("  SPI                     : 0x%08x\n", CORESPI_BASE_ADDR);
-	DEBUG_PRINT_FORCE("  Timer                   : 0x%08x\n", CORETIMER0_BASE_ADDR);
+	DEBUG_PRINT_FORCE("  Timer                   : 0x%08x\n\n", CORETIMER0_BASE_ADDR);
 
 	DEBUG_PRINT_FORCE("  Sensor Image            : 0x%08x\n", FPGA_SENSOR_IMAGE_ADRS);
 	DEBUG_PRINT_FORCE("  Sensor Other            : 0x%08x\n", FPGA_SENSOR_OTHER_ADRS);
+	DEBUG_PRINT_FORCE("  Sensor Separator        : 0x%08x\n\n", FPGA_SENSOR_IMAGE_SEPARATOR_ADRS);
+
 	DEBUG_PRINT_FORCE("  Peltier                 : 0x%08x\n", FPGA_PELTIER_ADRS);
 	DEBUG_PRINT_FORCE("  GPIO                    : 0x%08x\n\n", FPGA_GPIO_ADRS);
 
@@ -59,7 +61,6 @@ int fpgaRegMap (void)
 	DEBUG_PRINT_FORCE("  DPC                     : 0x%08x\n", FPGA_DPC_ADRS);
 	DEBUG_PRINT_FORCE("  LUT                     : 0x%08x\n", FPGA_LUT_ADRS);
 	DEBUG_PRINT_FORCE("  Digital Offset Gain     : 0x%08x\n\n", FPGA_DOG_ADRS);
-
 
 	DEBUG_PRINT_FORCE("  Acquisition Ctrl        : 0x%08x\n", GENICAM_ACQUISITION_CONTROL_ADRS);
 	DEBUG_PRINT_FORCE("  Digital IO              : 0x%08x\n", GENICAM_DIGITAL_CONTROL_ADRS);
@@ -70,10 +71,9 @@ int fpgaRegMap (void)
 	#endif
 
 	DEBUG_PRINT_FORCE("  CoaxPress IP            : 0x%08x\n", CORECXP_BASE_ADDR);
-	DEBUG_PRINT_FORCE("  CoaxPress FPGA          : 0x%08x\n", FPGA_CXP_BASE_ADDR);
+	DEBUG_PRINT_FORCE("  CoaxPress FPGA          : 0x%08x\n", CXP_REG_FPGA_ADRS);
 
-	DEBUG_PRINT_FORCE("\n");
-	DEBUG_PRINT_FORCE("[DDR]\n");
+	DEBUG_PRINT_FORCE("\n[DDR]\n");
 	DEBUG_PRINT_FORCE("  UserSet Common          : 0x%08x\n", gpCameraCommonParameter);
 	DEBUG_PRINT_FORCE("  UserSet Param           : 0x%08x\n", gpCameraUserParameter);
 

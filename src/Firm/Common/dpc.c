@@ -135,9 +135,6 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned in
 		}
 	}
 
-	// メモリFill
-	memset ((void *)DPC_MEMORY_ADRS, 0xff, DPC_MEMORY_NEW_ALL_SIZE);
-
 	// DPCマークCheck
 	if (userMode == DPC_USER)
 	{
@@ -176,7 +173,6 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned in
 	}
 	else
 	{
-#if 0	//@@@1
 		// 欠陥補正データの読み込み
 		if (userMode == DPC_USER)
 			dpcToMemory (flashAdrs, memAdrs);
@@ -184,8 +180,7 @@ int dpcInitializeMain (unsigned int flashAdrs, unsigned int memAdrs, unsigned in
 			dpcToMemoryAdmin (flashAdrs, memAdrs);
 
 		// 欠陥画素補正数設定
-		dpcSetDefectionCount, mark);
-#endif //@@1
+		dpcSetDefectionCount (mark);
 	}
 
 	// キャッシュFlash
@@ -1927,26 +1922,9 @@ int dpcToFlashMain (unsigned int flashAdrs, unsigned int memAdrs)
 	int dpcSize = DPC_MEMORY_NEW_SIZE;
 #endif
 	int dpcUnitSize = DPC_MEMORY_NEW_FLASH_UNIT_SIZE;
-#if defined (MODE_SENSOR_XFLIP)
-	int flipMode;
-#endif
 	unsigned int flashAdrs2, memAdrs2;
 	int size2;
 	int y;
-
-	// DPCデータ反転
-#if defined (MODE_SENSOR_XFLIP)
-	// Flip取得
-	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// DPCデータ反転
-	if (flipMode == MODE_ENABLE)
-	{
-		if ((status = dpcDataXFlip (flipMode, memAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-#endif
 
 	// Erase
 	for (adrs=flashAdrs, size = 0; size<dpcUnitSize; adrs+=QSPI_FLASH_SEC_SIZE, size+=QSPI_FLASH_SEC_SIZE)
@@ -1971,28 +1949,17 @@ int dpcToFlashMain (unsigned int flashAdrs, unsigned int memAdrs)
 	flashAdrs2 = flashAdrs;
 	memAdrs2 = memAdrs;
 	size2 = IMG_WIDTH/8;
+	if ((IMG_WIDTH%8) != 0)
+		size2++;
+	
 	for (y=0; y<IMG_HEIGHT; y++)
 	{
 		if ((status = qspiFlashWrite (flashAdrs2, (unsigned char *)memAdrs2, size2)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-		flashAdrs2 += (IMG_WIDTH/8);
+		flashAdrs2 += size2;
 		memAdrs2 += DPC_WIDTH_DATA_ALIGH;
 	}
-
-	// DPCデータ反転
-#if defined (MODE_SENSOR_XFLIP)
-	// Flip取得
-	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-	// DPCデータ反転
-	if (flipMode == MODE_ENABLE)
-	{
-		if ((status = dpcDataXFlip (flipMode, memAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-#endif
 
 _DONE:
 	return (status);
@@ -2052,9 +2019,6 @@ int dpcToMemoryAdmin (unsigned int flashAdrs, unsigned int memAdrs)
 int dpcToMemoryMain (unsigned int flashAdrs, unsigned int memAdrs)
 {
 	int status = AVAL_STATUS_SUCCESS;
-#if defined (MODE_SENSOR_XFLIP)
-	int flipMode;
-#endif
 	int size = DPC_MEMORY_NEW_SIZE;
 	unsigned int flashAdrs2;
 	unsigned int memAdrs2;
@@ -2074,20 +2038,6 @@ int dpcToMemoryMain (unsigned int flashAdrs, unsigned int memAdrs)
 		flashAdrs2 += (IMG_WIDTH/8);
 		memAdrs2 += DPC_WIDTH_DATA_ALIGH;
 	}
-
-	// DPCデータ反転
-#if defined (MODE_SENSOR_XFLIP)
-	// Flip取得
-	if ((status = aoiGetXflip (&flipMode)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// DPCデータ反転
-	if (flipMode == MODE_ENABLE)
-	{
-		if ((status = dpcDataXFlip (flipMode, memAdrs)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-	}
-#endif
 
 	// キャッシュFlash
 	cacheFlush ();
@@ -3217,21 +3167,9 @@ int dpcGridMain (int x, int y, int mode)
 	usDelay (1000);	// wait 1ms
 
 	// DPCパラメータ初期化 & Enable
-	//@@@1size = DPC_MEMORY_NEW_SIZE;
 	if ((status = dpcGetSize (dpcNo, &size)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-//@@@1
-	if (dpcMode == MODE_ENABLE)
-		dpcFpgaMode = FPGA_DPC_CTRL_ENABLE_BIT;
-	else
-		dpcFpgaMode = 0;
-//@@@1
-//@@@1
-	DEBUG_PRINT_FORCE("dpcFpgaMode = %d\n", dpcFpgaMode);
-//@@@1
-	
-	//@@@1dpcRegInit (dpcAdrs, size, dpcFpgaMode);
 	if ((status = dpcSetEnableMode (dpcMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
@@ -3906,10 +3844,6 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	int dpcMapMode/*, dpcMapFlashMode*/;
 #endif
 
-	// @@@1
-	DEBUG_PRINT_FORCE("DPC Map Start\n");
-	// @@@1
-	
 	// Check pAdrs Parameter
 	if (pAdrs == NULL)
 	{
@@ -3930,7 +3864,7 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	if ((status = roiGetAreaFlag (&areaMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-#if 0	//@@@1
+#if 1	//@@@1
 	// Width
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 		width = WidthMax();
@@ -4149,9 +4083,6 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	*pCount = count;
 
 _DONE:
-	// @@@1
-	DEBUG_PRINT_FORCE("DPC Map End\n");
-	// @@@1
 	return (status);
 }
 
@@ -5582,135 +5513,6 @@ int dpcGridCheckAll (int x, int y, int *pDetect)
 _DONE:
 	return (status);
 }
-
-
-#if defined (MODE_SENSOR_XFLIP)
-//**********************************************************************************
-//	DPC Data X Flip
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		mode				：0=正転する/1=反転する
-//		dpcMemAdrs			：メモリアドレス
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int dpcDataXFlip (int mode, unsigned int dpcMemAdrs)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int x, y;
-	unsigned int /*dpcMemAdrs,*/ dpcMemAdrs2;
-	int width;
-	int height;
-	unsigned int data8, dataRev8;
-	int bit, bit2;
-	int endX, remX;
-	unsigned char *pBuffTemp8;
-	unsigned int *pBuff32 = NULL;
-	//int dpcNum = 0;
-	int size = DPC_WIDTH_DATA_ALIGH;
-
-	// データFlipあり／なし
-	if (dpcGetXFlipFlag () == MODE_DISABLE)
-		goto _DONE;
-
-	// Check mode Parameter
-	if ((mode != MODE_ENABLE) && (mode != MODE_DISABLE))
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_INVALID_PARAMETER);
-		sprintf (gLogMsgBuff, "DPC X Flip mode(%d) Parameter Error. (Disable:%d / Enable:%d)\n", mode, MODE_DISABLE, MODE_ENABLE);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	// Width Max取得
-	width = sensorWidth ();
-
-	// Height Max取得
-	height = sensorHeight ();
-
-	// メモリリクエスト
-	if ((pBuff32 = (unsigned int *)malloc (size)) == NULL)
-	{
-		status = MAKE_ERROR_STATUS (AVAL_STATUS_DPC, AVAL_STATUS_RESOURCE_EXHAUSTED);
-		sprintf (gLogMsgBuff, "DPC X Flip Malloc Error. size = 0x%x\n", size);
-		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-		goto _DONE;
-	}
-
-	dpcMemAdrs2 = dpcMemAdrs;
-	for (y=0; y<height; y++)
-	{
-		// 0xffにクリア
-		memset ((void *)pBuff32, 0xff, size);
-
-		// 1ラインバッファに読み込み
-		pBuffTemp8 = (unsigned char *)pBuff32;
-
-		// X終端位置
-		endX = width / 8;
-		remX = width % 8;
-		if (remX != 0)
-			endX++;
-
-		bit2=0;
-		dataRev8 = 0xff;
-		for (x=0; x<endX; x++)
-		{
-			// 終端から確認
-			data8 = IN8 ((dpcMemAdrs2 + (endX - x - 1)));
-
-			// 終端から確認の為、最初の読み込みは終端となる為の調整シフト
-			if ((x==0) && (remX!=0))
-				bit = remX;
-			else
-				bit = 7;
-
-			// bitは現在の欠陥を検索
-			// bit2は反転した欠陥を格納
-			// widthが8で割り切れない場合、bitとbit2が異なる
-			for (; bit>=0; bit--, bit2++)
-			{
-				// 0=欠陥画素/1=正常画素
-				if ((data8 & (1<<bit)) == 0)
-				{
-					dataRev8 &= ~(1 << bit2);
-				}
-
-				// 8bit分設定したらメモリへ格納
-				if (bit2 >= 7)
-				{
-					// 一時バッファに設定
-					*pBuffTemp8 = dataRev8;
-					pBuffTemp8++;
-					dataRev8 = 0xff;		// 初期化
-					bit2 = 0;
-					break;
-				}
-			}
-		}
-
-		// Fill
-		for (x=0; x<size; x++)
-			//OUT8 ((dpcMemAdrs + x), 0xff);
-			OUT8 ((dpcMemAdrs2 + x), 0xff);
-
-		// 反転
-		pBuffTemp8 = (unsigned char *)pBuff32;
-		for (x=0; x<endX; x++, pBuffTemp8++)
-			OUT8 ((dpcMemAdrs2 + x), *pBuffTemp8);
-
-		// Align
-		dpcMemAdrs2 += DPC_WIDTH_DATA_ALIGH;
-	}
-
-_DONE:
-	if (pBuff32 != NULL)
-		free (pBuff32);
-
-	return (status);
-}
-#endif // #if defined (MODE_SENSOR_XFLIP)
 
 
 #if defined (MODE_SENSOR_XFLIP)

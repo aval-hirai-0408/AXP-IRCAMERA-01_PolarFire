@@ -1696,7 +1696,6 @@ int cmdTempAbnormalCountHelp (void *str)
 #endif // #if defined (MODE_TEMP_ABNORMAL_CHECK)
 
 
-#if defined (MODE_PELTIER_CTRL)
 //**********************************************************************************
 //	Peltier Power Level
 //----------------------------------------------------------------------------------
@@ -1747,6 +1746,7 @@ int cmdPeltierPowerLevel (void *str)
 		if ((status = peltierSetPowerLevel (level)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
+#if defined (MODE_PELTIER_CTRL)
 		// Peltier Mode取得
 		if ((status = peltierGetMode (&mode)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
@@ -1757,6 +1757,7 @@ int cmdPeltierPowerLevel (void *str)
 			if ((peltierControlProcs ()) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
 		}
+#endif
 	}
 	else
 	{
@@ -1802,8 +1803,6 @@ int cmdPeltierPowerLevelHelp (void *str)
 
 	return (status);
 }
-#endif // #if defined (MODE_PELTIER_CTRL)
-
 #endif // #if defined (MODE_TEMP)
 
 // eof

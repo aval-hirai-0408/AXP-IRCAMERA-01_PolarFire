@@ -401,6 +401,8 @@ typedef struct
 #define DiagnosticResult										( 0x0000A358)
 #define DiagnosticResultNumber									( 0x0000A35C)
 
+#define TestPatternIndex										( 0x0000A360)  // RW; 4 bytes
+
 #define DeviceBuiltInTest										( 0x0000A370)  // RW; 4 bytes
 #define DeviceBuiltInTestStatus									( 0x0000A374)  // RW; 4 bytes
 #define    DeviceBuiltInTest_Done								( 0x00000000)
@@ -493,8 +495,9 @@ typedef struct
 // Group: AnalogControl
 //
 //====================================================================================
-#define Gain_MASK												( 0x00007FFF ) // RW; D0 to D13 as 14 bit;
 #define GainxFloat												( 0x0000E800 ) // RW; 4 bytes;
+#define GainRaw													( 0x0000E804 ) // RW; 4 bytes;
+#define BlackLevel												( 0x0000E808 ) // RW; 4 bytes;
 #define SensorGainX												( 0x0000E810 ) // RW; 4 bytes;
 #define SensorConversionGain									( 0x0000E818 ) // RW; 4 bytes;
 #define SensorHTime												( 0x0000E81C ) // RW; 4 bytes;
@@ -524,6 +527,7 @@ typedef struct
 #define FlatFieldCorrectionDarkTemperature						( 0x0000F038 )   // RW; 4 bytes;
 #define FlatFieldCorrectionBrightTemperature					( 0x0000F03C )   // RW; 4 bytes;
 
+#define FlatFieldCorrectionDarkMode 							( 0x0000F040 )   // RW; 4 bytes;
 #define FlatFieldCorrectionCorrectionSelector					( 0x0000F044 )   // RW; 4 bytes;
 #define FlatFieldCorrectionSetCorrectionMode					( 0x0000F048 )   // RW; 4 bytes;
 #define FlatFieldCorrectionAdjustUpdate							( 0x0000F04C )   // RW; 4 bytes;

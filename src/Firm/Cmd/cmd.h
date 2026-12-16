@@ -517,6 +517,8 @@ int cmdFfcBlackTarget (void *str);
 int cmdFfcBlackTargetHelp (void *str);
 int cmdFfcWhiteTarget (void *str);
 int cmdFfcWhiteTargetHelp (void *str);
+int cmdFfcMode2 (void *str);	//@@@1
+int cmdFfcMode2Help (void *str);	//@@@1
 
 // cmdFfcAdjust.c
 int cmdIpu  (void *str);
@@ -581,6 +583,8 @@ int cmdDiagTimer (void *str);
 int cmdDiagTimerHelp (void *str);
 int cmdFuncDebug (void *str);
 int cmdFuncDebugHelp (void *str);
+int cmdFlashDevice (void *str);
+int cmdFlashDeviceHelp (void *str);
 
 // cmdGigE.c
 int cmdPhyCount (void *str);

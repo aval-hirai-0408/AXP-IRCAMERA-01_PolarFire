@@ -1090,7 +1090,7 @@ int cmdFfcAdjustBatchBlack (void *str)
 
 		// パラメータ設定
 		ffcParam.ffcNo = ffcNo;
-		//@@@1ffcParam.mode = MODE_BATCH;
+		//ffcParam.mode = MODE_BATCH;
 		ffcParam.frameRate = frameRate;
 		ffcParam.exposure = expTime;
 		ffcParam.target = blackTarget;
@@ -1102,8 +1102,6 @@ int cmdFfcAdjustBatchBlack (void *str)
 		// FFC Correction Mode取得
 		if ((status = ffcGetCorMode (&corMode)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-
-		// FFC Black
 
 		//--------------------------------------------------------------------------------
 		// 1次補正
@@ -1908,7 +1906,10 @@ int cmdFfcAdjustBatchBlackAll (void *str)
 		if ((status = ffcGetCorMode (&corMode)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-		// FFC Black
+//@@@1
+DEBUG_PRINT_FORCE("CorMode = %d\n", corMode);
+//@@@1
+
 
 		//--------------------------------------------------------------------------------
 		// 1次補正

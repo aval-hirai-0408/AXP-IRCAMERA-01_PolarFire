@@ -82,6 +82,7 @@ unsigned int ConnectionDeviceConnection_st[CXP_PORT_COUNT]  = {};
 unsigned int ConnectionHostConnection_st  = 0;
 unsigned int ControlPacketSizeMax_st 	  = 128;
 unsigned int StreamPacketSizeMax_st 	  = 1024;
+unsigned int StreamPacketSizeMaxSave_st   = 1024;	//@@@1
 unsigned int ConnectionConfig_st          = DEFAULT_CONNECTION_CONFIG_DEFAULT;
 unsigned int ConnectionConfigDefault_st   = DEFAULT_CONNECTION_CONFIG_DEFAULT;
 unsigned int TestMode_st                  = 0;

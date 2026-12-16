@@ -141,12 +141,9 @@ int cmdDiagMem2 (void *str)
 	}
 	else
 	{
-		//gTestMemReqSize = 32*1024*1024;
-		gTestMemReqSize = TEST_MEM_MAX_SIZE_VERSION2;
+		gTestMemReqSize = 1*1024*1024;
 	}
 	
-	DEBUG_PRINT_FORCE("Mode = 0x%08x\n", mode);
-
 	//--------------------------------------------------------------------------------
 	// Test1
 	//--------------------------------------------------------------------------------
@@ -218,7 +215,7 @@ MORE_MEM:
 		if ((status = cmdDiagMemLongShift (tloop, addr, size)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-
+#if 0//@@@1
 		/*---------------------------*/
 		/* Data Line評価             */
 		/*---------------------------*/
@@ -258,6 +255,7 @@ MORE_MEM:
 
 		if ((status = cmdDiagMemBank (addr, NT5AD_DDR_BANK)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
+#endif	//@@@1
 	}
 
 	DEBUG_PRINT ("\n");

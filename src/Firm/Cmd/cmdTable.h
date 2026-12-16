@@ -188,6 +188,9 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"blacktarget",				(CMDFUNC)cmdFfcBlackTarget,				(CMDFUNC)cmdFfcBlackTargetHelp, 				OPT_NONE},
 	{ (char *)"whitetarget",				(CMDFUNC)cmdFfcWhiteTarget,				(CMDFUNC)cmdFfcWhiteTargetHelp, 				OPT_NONE},
 
+//@@@1
+	{ (char *)"ffcmode2",					(CMDFUNC)cmdFfcMode2,					(CMDFUNC)cmdFfcMode2Help, 						OPT_NONE},
+//@@@1
 
 //============================================================================================================================================
 // DPC
@@ -320,9 +323,7 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"tempabnormalcount",		  	(CMDFUNC)cmdTempAbnormalCount,			(CMDFUNC)cmdTempAbnormalCountHelp, 				OPT_NONE},
 #endif
 	
-#if defined (MODE_PELTIER_CTRL)
 	{ (char *)"peltierpowerlevel",		  	(CMDFUNC)cmdPeltierPowerLevel,			(CMDFUNC)cmdPeltierPowerLevelHelp, 				OPT_NONE},
-#endif
 
 
 //============================================================================================================================================
@@ -619,7 +620,9 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"diag2",						(CMDFUNC)cmdDiagMain2,					(CMDFUNC)cmdDiagMain2Help, 						OPT_NONE},
 	{ (char *)"aging",						(CMDFUNC)cmdDiagAging,					(CMDFUNC)cmdDiagAgingHelp, 						OPT_NONE},
 	{ (char *)"debug",						(CMDFUNC)cmdFuncDebug,					(CMDFUNC)cmdFuncDebugHelp, 						OPT_NONE},
-		
+
+	{ (char *)"flashdev",					(CMDFUNC)cmdFlashDevice,				(CMDFUNC)cmdFlashDeviceHelp,					OPT_NONE},
+
 	{ (char *)NULL, 0, 0, OPT_NONE}
 };
 

@@ -132,7 +132,8 @@ void read_program_from_flash_and_copy_to_ddr(void)
 		//*(volatile uint32_t*)(DDR_BASE_ADDRESS+i) = 0x55555555;
 
 	// Get Dipsw
-	getDipsw (&dipsw);
+	//@@@1getDipsw (&dipsw);
+	dipsw = 0;
 
 	if ((dipsw & 0x01) != 0)
 		flashAdrs = FLASH_PRGRAM_START_BACKUP_ADRS;
@@ -212,6 +213,9 @@ int getDipsw (unsigned int *pDipsw)
 {
 	unsigned int data;
 	int i;
+
+	// GPIO I2C Enable
+	OUT32 (FPGA_GPIO_IF_I2C_CTRL_ADRS, (FPGA_GPIO_IF_I2C_LTC_ENABLE_BIT | FPGA_GPIO_IF_I2C_TCA_ENABLE_BIT));
 
 	// Clear Read End
 	OUT32 (FPGA_GPIO_DIPSW_ADRS, FPGA_GPIO_DIPSW_READEND_BIT);

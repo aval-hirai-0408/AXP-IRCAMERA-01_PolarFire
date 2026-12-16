@@ -161,7 +161,7 @@
 //----------------------------------------------------------------------------------
 // Console Buffer Size
 //----------------------------------------------------------------------------------
-#define CONSOLE_BUFF_SIZE					(32)
+#define CONSOLE_BUFF_SIZE					(64)
 #define CONSOLE_BUFF_COUNT					(9)
 //#define PASSWORD_KEY						"aval\r"
 #define PASSWORD_KEY						"19761028\r"
@@ -524,7 +524,7 @@ typedef unsigned char   u8;
 #define FIRM_DATA_FFC_ADJUST_BLACK_BIT_ADRS			(FIRM_DATA_ADRS+0x98)	// FFC 黒レベルBit
 #define FIRM_DATA_FFC_ADJUST_WHITE_BIT_ADRS			(FIRM_DATA_ADRS+0x9c)	// FFC白レベルBit
 #define FIRM_DATA_FIRM_BOOT_FLAG_ADRS				(FIRM_DATA_ADRS+0xa0)	// Boot Flag(0=起動時/1=起動済)
-//@@@1#define FIRM_DATA_FIRM_CMD_STATUS_ADRS				(FIRM_DATA_ADRS+0xa4)	// Firm Cmd Status
+//#define FIRM_DATA_FIRM_CMD_STATUS_ADRS			(FIRM_DATA_ADRS+0xa4)	// Firm Cmd Status
 #define FIRM_DATA_QSPI_FLASH_TYPE_ADRS				(FIRM_DATA_ADRS+0xa8)	// QSPI Flash Device Type
 #define FIRM_DATA_AXI_QSPI_FLASH_TYPE_ADRS			(FIRM_DATA_ADRS+0xac)	// AXI QSPI Flash Device Type
 #define FIRM_DATA_SPECTRUM_BANDVALUE_RANGE_ADRS		(FIRM_DATA_ADRS+0xb0)	// Spectrum Band Value Range
@@ -538,7 +538,7 @@ typedef unsigned char   u8;
 #define FIRM_DATA_ROI_DEFAULT_ADRS					(FIRM_DATA_ADRS+0xd0)	// ROI Default
 #define FIRM_DATA_DPC_NUM_VERSION2_ADRS				(FIRM_DATA_ADRS+0xd4)	// DPC Pixel Count(有効な領域内のみの数(Fullサイズではない))
 #define FIRM_DATA_DPC_MAPINFO_MODE_ADRS				(FIRM_DATA_ADRS+0xd8)	// DPC Pixel Map Info Mode
-#define FIRM_DATA_FLIP_MODE_ADRS					(FIRM_DATA_ADRS+0xdc)	// Flip Mode
+//#define FIRM_DATA_FLIP_MODE_ADRS					(FIRM_DATA_ADRS+0xdc)	// Flip Mode
 #define FIRM_DATA_SENSOR_GAIN_ADRS					(FIRM_DATA_ADRS+0xc0)	// Sensor Gain X
 #define FIRM_DATA_PELTIER_MOUNT_STATE_ADRS			(FIRM_DATA_ADRS+0xc4)	// Peltirt Mount State
 #define FIRM_DATA_DPC_ADJUST_MODE_ADRS				(FIRM_DATA_ADRS+0xc8)	// DPC Adjust Mode
@@ -675,41 +675,31 @@ typedef unsigned char   u8;
 #define FIRM_DATA_CXP_RECV_DATA_COUNT_MULTI_ADRS	(FIRM_DATA_ADRS+0x650)	//0x650から0x67Fまで
 #define FIRM_DATA_CXP_RATE_ADRS						(FIRM_DATA_ADRS+0x680)
 #define FIRM_DATA_SENSOR_CONVERSION_GAIN_ADRS		(FIRM_DATA_ADRS+0x684)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG						(FIRM_DATA_ADRS+0x68c)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG_NONE				(0)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG_MALLOC				(1)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG_MALLOC_DONE			(2)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG_FREE				(3)
-//@@@1#define FIRM_DATA_DDR_DIAG_FLAG_FREE_DONE			(4)
 
-//#define FIRM_DATA_DDR_DIAG_ADRS						(FIRM_DATA_ADRS+0x690)
-//#define FIRM_DATA_DDR_DIAG_SIZE						(FIRM_DATA_ADRS+0x694)
-
-//@@@1
-//@@1#define FIRM_DATA_H_DATA							(FIRM_DATA_ADRS+0x694)
-//@@@1
+//#define FIRM_DATA_H_DATA							(FIRM_DATA_ADRS+0x694)
 #define FIRM_DATA_DIAG_DDR_MODE						(FIRM_DATA_ADRS+0x698)
 #define FIRM_DATA_PIXEL_FORMAT						(FIRM_DATA_ADRS+0x69c)
-#define FIRM_DATA_SENSOR_SHUTTER_MODE				(FIRM_DATA_ADRS+0x670)
-#define FIRM_DATA_SENSOR_DRRS_MODE					(FIRM_DATA_ADRS+0x674)
-#define FIRM_DATA_EXPOSURE_TIME						(FIRM_DATA_ADRS+0x678)
-#define FIRM_DATA_UPDATE_SIZE						(FIRM_DATA_ADRS+0x67c)
-#define FIRM_DATA_PHY_DATA_SIZE						(FIRM_DATA_ADRS+0x680)
-#define FIRM_DATA_CXP_CONNECTION_CONFIG				(FIRM_DATA_ADRS+0x684)
-#define FIRM_DATA_GE_SPEED							(FIRM_DATA_ADRS+0x688)
-#define FIRM_DATA_TEMP_ABNORMAL_STATUS				(FIRM_DATA_ADRS+0x68c)
-#define FIRM_DATA_TEMP_ABNORMAL_COUNT				(FIRM_DATA_ADRS+0x690)
-//@@@1#define FIRM_DATA_TEMP_ABNORMAL_ACQUISITIONT		(FIRM_DATA_ADRS+0x694)
-#define FIRM_DATA_PELTIER_POWER_LEVEL				(FIRM_DATA_ADRS+0x698)
-#define FIRM_DATA_PELTIER_POWER_INTERVAL			(FIRM_DATA_ADRS+0x69c)
-#define FIRM_DATA_PELTIER_POWER_HIGH_CLIP			(FIRM_DATA_ADRS+0x6a0)
-#define FIRM_DATA_PELTIER_POWER_START_FLAG			(FIRM_DATA_ADRS+0x6a4)
-#define FIRM_DATA_CMD_EXE_FLAG						(FIRM_DATA_ADRS+0x6a8)
-#define FIRM_DATA_TEST_PATTERN						(FIRM_DATA_ADRS+0x6aC)
-#define FIRM_DATA_PHY_FIRM_VERSION					(FIRM_DATA_ADRS+0x6b0)	// 16byte
-#define FIRM_DATA_PHY_API_VERSION					(FIRM_DATA_ADRS+0x6c0)	// 8byte
-#define FIRM_DATA_BOOT_VERSION						(FIRM_DATA_ADRS+0x6c8)	// 8byte
-#define FIRM_DATA_CXP_INT_FLAG						(FIRM_DATA_ADRS+0x6d0)
+#define FIRM_DATA_SENSOR_SHUTTER_MODE				(FIRM_DATA_ADRS+0x6a0)
+#define FIRM_DATA_SENSOR_DRRS_MODE					(FIRM_DATA_ADRS+0x6a4)
+#define FIRM_DATA_EXPOSURE_TIME						(FIRM_DATA_ADRS+0x6a8)
+#define FIRM_DATA_UPDATE_SIZE						(FIRM_DATA_ADRS+0x6ac)
+#define FIRM_DATA_PHY_DATA_SIZE						(FIRM_DATA_ADRS+0x6b0)
+#define FIRM_DATA_CXP_CONNECTION_CONFIG				(FIRM_DATA_ADRS+0x6b4)
+#define FIRM_DATA_GE_SPEED							(FIRM_DATA_ADRS+0x6b8)
+#define FIRM_DATA_TEMP_ABNORMAL_STATUS				(FIRM_DATA_ADRS+0x6bc)
+#define FIRM_DATA_TEMP_ABNORMAL_COUNT				(FIRM_DATA_ADRS+0x6c0)
+//#define FIRM_DATA_TEMP_ABNORMAL_ACQUISITIONT		(FIRM_DATA_ADRS+0x6c4)
+#define FIRM_DATA_PELTIER_POWER_LEVEL				(FIRM_DATA_ADRS+0x6c8)
+#define FIRM_DATA_PELTIER_POWER_INTERVAL			(FIRM_DATA_ADRS+0x6cc)
+#define FIRM_DATA_PELTIER_POWER_HIGH_CLIP			(FIRM_DATA_ADRS+0x6d0)
+#define FIRM_DATA_PELTIER_POWER_START_FLAG			(FIRM_DATA_ADRS+0x6d4)
+#define FIRM_DATA_CMD_EXE_FLAG						(FIRM_DATA_ADRS+0x6d8)
+#define FIRM_DATA_TEST_PATTERN						(FIRM_DATA_ADRS+0x6dc)
+#define FIRM_DATA_PHY_FIRM_VERSION					(FIRM_DATA_ADRS+0x6e0)	// 16byte
+#define FIRM_DATA_PHY_API_VERSION					(FIRM_DATA_ADRS+0x6f0)	// 8byte
+#define FIRM_DATA_BOOT_VERSION						(FIRM_DATA_ADRS+0x6f8)	// 8byte
+#define FIRM_DATA_CXP_INT_FLAG						(FIRM_DATA_ADRS+0x700)
+#define FIRM_DATA_FFC_MODE2_ADRS					(FIRM_DATA_ADRS+0x704)
 
 
 //----------------------------------------------------------------------------------
@@ -1596,16 +1586,16 @@ int cmdHistoryClearHelp (void *str);
 //cxpMain.c
 int cxpMain (void);
 int cxpUserInit (void);
-int cxpLedLinkState (unsigned int *pLinkStatus);
-int cxpLedConnectionDetection (void);
 int cxpLedConnectioned (void);
 int cxpGetLinkCount (unsigned int *pCount);
+int cxpGetCableConnection (int port, int *pMode);
 int cxpSetRecvIntMode (int mode);
 int cxpIpInitialize (void);
 int cmdExecuteInit (void);
 int cmdExecuteDone (void);
 int cmdExecuteDoneOnly (void);
 int cmdExecuteStatus (void);
+int cxpCheckStreamPacketSize (void);
 
 //cxpProcs.c
 int cxpInitialize (void);
@@ -1651,7 +1641,6 @@ int cxpSetHeightParam (int port);
 int cxpDownloadBuffer (unsigned int adrs, unsigned char *pData, unsigned int size);
 int cxpUploadBuffer (unsigned int adrs, unsigned char *pData, unsigned int size);
 int cxpUpdateIfFpga (unsigned int flashAdrs, unsigned char *pData, unsigned int size);
-int cxpGetCableConnection (int port, int *pMode);
 int cxpGetTestPacketRxCount (int port, unsigned long long *pData);
 int cxpGetTestPacketTxCount (int port, unsigned long long *pData);
 int cxpGetTestPacketErrCount (int port, unsigned int *pData);
@@ -1905,7 +1894,6 @@ int dpcSetMemoryNormal (void *srcAdrs, unsigned int offset, unsigned int size);
 int dpcGetMemoryNormal (void *desAdrs, unsigned int offset, unsigned int size);
 int dpcGridCheck (int x, int y, int *pDetect);
 int dpcGridCheckAll (int x, int y, int *pDetect);
-int dpcDataXFlip (int mode, unsigned int dpcMemAdrs);
 void dpcSetXFlipFlag (int mode);
 int dpcGetXFlipFlag (void);
 int dpcCopyExtMemToBuff (unsigned long memAdrs, unsigned int *pBuffer);
@@ -2045,7 +2033,6 @@ int ffcGetMemoryNormal (void *desAdrs, unsigned int offset, unsigned int size, i
 int ffcDataSwap (unsigned int adrs, unsigned int size);
 int ffcGetBitCalc (int *pData);
 int ffcGetBitCalc2 (int bit, int *pData);
-int ffcDataXFlip (int mode);
 void ffcSetXFlipFlag (int mode);
 int ffcGetXFlipFlag (void);
 int ffcSetCorMode (int mode);
@@ -2054,8 +2041,10 @@ int ffcDataReplacement  (int lineStart, int lineSize, int ffcCorMode);
 int ffcDataReplacementFirst (int lineStart, int lineSize);
 int ffcGetReplacementLine (int *pLineStart, int lineSize, int ffcCorMode);
 int ffcGetReplacementLineFirst (int *pLineStart, int lineSize);
-int ffcSetRegData (int x, int y, unsigned int data);
-int ffcGetRegData (int x, int y, unsigned int *pData);
+int ffcSetRegData (int x, int y, unsigned int adrs, unsigned int data);
+int ffcGetRegData (int x, int y, unsigned int adrs, unsigned int *pData);
+int ffcSetMode2 (int mode);
+int ffcGetMode2 (int *pMode);
 
 // ffcAdjust.c
 int ffcBlack (FFC_PARAM ffcParam);
@@ -2080,8 +2069,6 @@ int cmdSensorTempBatch (double sensorTemp);
 int firmMain (void);
 int firmErrorAttention (int errNo);
 int firmCheckConsole (void);
-//@@@1int firmSetCmdStatus (int mode);
-//@@@1int firmGetCmdStatus (int *pMode);
 
 // firmUpdate.c
 int firmUpdateAll (void);
@@ -2319,8 +2306,6 @@ int phyInitialize2 (void);
 int gigEIpRxAlignCheckStatus (void);
 int phyGet10G_LinkStatus (int *pLinkStatus);
 int phyGet1G_LinkStatus  (int *pLinkStatus);
-//@@@1int phyGetCopperLinkStatus (u32 *pLinkState);
-//@@@1int phyGetHostLinkStatus (u32 *pLinkStatus);
 int phyGetSpeedDuplex (int *pSpeed);
 void phyDump_debug(int opt);
 int phyGetFirmVersion (char *pVer);
@@ -2410,6 +2395,7 @@ int qspiFlashErrorStatus (int errNo);
 int qspiFlashSetBank (unsigned int bankNum);
 int qspiFlashGetBank (unsigned int *pBankNum);
 int qspiFlashGetFlashId (unsigned char *pManufacturerId, unsigned char *pDeviceId);
+int qspiFlashGetFlashDevName (char *pDevName);
 
 // qspiFlash_N25Q_Micron.c
 int qspiFlashInitialize_N25Q (void);
@@ -2782,10 +2768,10 @@ int fpgaGetBuildNumber (unsigned int *pData);
 
 // voltageIfBoard.c
 int voltIfInitialize (void);
-int voltIfCheckValid (void);
 int voltIfGet5_0 (double *pData);
 int voltIfGet24_0 (double *pData);
 int voltIfGet1_8 (double *pData);
+int voltIfGet3_3 (double *pData);
 int voltIfGet1_25 (double *pData);
 int voltIfBoardShow (void);
 

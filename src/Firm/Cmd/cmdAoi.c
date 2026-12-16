@@ -699,8 +699,8 @@ int cmdAoiWidthHelp (void *str)
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Width Size]\n");
-	DEBUG_PRINT_FORCE ("  Min : %d\n", ROI_WIDTH_ALIGH);
-	DEBUG_PRINT_FORCE ("  Max : %d\n", WidthMax()-ROI_WIDTH_ALIGH);
+	DEBUG_PRINT_FORCE ("  Min : %d\n", WidthMin());
+	DEBUG_PRINT_FORCE ("  Max : %d\n", WidthMax());
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (status);
@@ -827,8 +827,8 @@ int cmdAoiHeightHelp (void *str)
 	DEBUG_PRINT_FORCE ("\n");
 
 	DEBUG_PRINT_FORCE ("[Height Size]\n");
-	DEBUG_PRINT_FORCE ("  Min : %d\n", ROI_HEIGHT_ALIGH);
-	DEBUG_PRINT_FORCE ("  Max : %d\n", HeightMax()-ROI_HEIGHT_ALIGH);
+	DEBUG_PRINT_FORCE ("  Min : %d\n", HeightMin());
+	DEBUG_PRINT_FORCE ("  Max : %d\n", HeightMax());
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (status);
@@ -1446,12 +1446,6 @@ int cmdAoiXflip (void *str)
 		if ((status = aoiGetXflip (&mode)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
-#if defined (MODE_XFLIP_INVERT)
-		if (mode == XFLIP_ENABLE)
-			mode = XFLIP_DISABLE;
-		else
-			mode = XFLIP_ENABLE;
-#endif
 		DEBUG_PRINT_FORCE ("%d ", mode);
 	}
 	else if (argc == 2)
@@ -1462,22 +1456,6 @@ int cmdAoiXflip (void *str)
 			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
 			goto _DONE;
 		}
-
-#if defined (MODE_XFLIP_INVERT)
-		// Check mode Parameter
-		if ((mode != XFLIP_ENABLE) && (mode != XFLIP_DISABLE))
-		{
-			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
-			sprintf (gLogMsgBuff, "Xflip Mode(%d) Parameter Error.\n", mode);
-			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
-			goto _DONE;
-		}
-
-		if (mode == XFLIP_ENABLE)
-			mode = XFLIP_DISABLE;
-		else
-			mode = XFLIP_ENABLE;
-#endif
 
 		// Xflip設定
 		if ((status = aoiSetXflip (mode)) != AVAL_STATUS_SUCCESS)

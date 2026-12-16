@@ -269,11 +269,7 @@ int peltierInitialize (void)
 	//------------------------------------------------------------
 	// Sensor Alarm Interrupt
 	//------------------------------------------------------------
-	//@@@2
-	#if defined (MODE_INT)
 	MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT5_IRQn);
-	#endif
-	//@@@2
 
 	//------------------------------------------------------------
 	// Peltier Sensor Alarm Interrupt Enable
@@ -290,21 +286,13 @@ int peltierInitialize (void)
 	// FPGA Alarm Interrupt Enable
 	//------------------------------------------------------------
 #if defined (MODE_TEMP_ABNORMAL_CHECK)
-	//@@@2
-	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT3_IRQn);
-	#endif
-	//@@@2
 #endif
 
 	//------------------------------------------------------------
 	// Case Alarm Interrupt Enable
 	//------------------------------------------------------------
-	//@@@2
-	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT6_IRQn);
-	#endif
-	//@@@2
 
 _DONE:
 	return (status);
@@ -1913,9 +1901,6 @@ int peltierGetCaseTemp (double *pTemp)
 
 	// データ取得
 	reg32 = IN32 (FPGA_PELTIER_CASE_TEMP_ADRS) & FPGA_PELTIER_VERSION2_CASE_TEMP_MASK;
-//@@@1
-	DEBUG_PRINT_FORCE("Data = 0x%x\n", reg32);
-//@@@1
 	
 	// 小数点計算
 	data32 = reg32 & FPGA_PELTIER_VERSION2_CASE_TEMP_DECIMAL_MASK;
@@ -2484,6 +2469,7 @@ int peltierControlProcs (void)
 _DONE:
 	return (status);
 }
+#endif // #if defined (MODE_PELTIER_CTRL)
 
 
 //**********************************************************************************
@@ -2706,8 +2692,6 @@ int peltierSetPowerStartFlag (unsigned int data)
 _DONE:
 	return (status);
 }
-
-#endif // #if defined (MODE_PELTIER_CURRENT_LIMIT_CTRL)
 
 
 //**********************************************************************************

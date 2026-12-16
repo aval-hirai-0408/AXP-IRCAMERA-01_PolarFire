@@ -140,19 +140,14 @@ int cxpMain (void)
 	OUT32 (FIRM_DATA_CPU1_BOOT_FLAG, 1);
 
 	//------------------------------------------------------------
-	// Detection of Connection in progress
+	// CXP IP Initialize
 	//------------------------------------------------------------
-	//@@@1cxpLedConnectionDetection();
+    cxpIpInitialize ();
 
 	//------------------------------------------------------------
 	// User Init
 	//------------------------------------------------------------
     cxpUserInit ();
-
-	//------------------------------------------------------------
-	// CXP IP Initialize
-	//------------------------------------------------------------
-    cxpIpInitialize ();
 
 	//------------------------------------------------------------
 	// CXP Init2
@@ -167,11 +162,7 @@ int cxpMain (void)
 	//------------------------------------------------------------
 	// CXP Interrupt Enable
 	//------------------------------------------------------------
-	//@@@2
-	#if defined (MODE_INT)
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT2_IRQn);
-	#endif
-	//@@@2
 	
 	//------------------------------------------------------------
 	// CXP Rx Interrupt Enable
@@ -215,24 +206,17 @@ int cxpUserInit (void)
 	unsigned int *ptrL;
 	unsigned int swapData32;
 
-//@@@@1
-	char c;
-	DEBUG_PRINT_FORCE("cxpUserInit\n");
-//@@@@1
-	
-//@@@1
-#if 0
 	//------------------------------------------------------------
 	// CXP Parameter Initialize
 	//------------------------------------------------------------
 	cxpInitializeImageParam ();
-#endif
-//@@@1
+
 
 	//------------------------------------------------------------
 	// DeviceIndicatorMode_Selecotr
 	//------------------------------------------------------------
 	DeviceIndicatorMode_Selecotr = DeviceIndicatorMode_Active;
+
 
 	//------------------------------------------------------------
 	// User Selector
@@ -242,6 +226,7 @@ int cxpUserInit (void)
 	Flash_UserSetSave = 0;
 	Flash_UserSetDefault = CAMERA_SAVE_USER_NUM;
 
+
 	//------------------------------------------------------------
 	// Counter
 	//------------------------------------------------------------
@@ -249,8 +234,6 @@ int cxpUserInit (void)
 	Counter_CounterSelector = IN32(GENICAM_COUNTER_SELECT_ADRS);
 #endif
 
-//@@@1
-#if 0
 
 	//------------------------------------------------------------
 	// LUT
@@ -274,7 +257,7 @@ int cxpUserInit (void)
 
 #endif // #if defined (MODE_LUT)
 
-	
+
 	//------------------------------------------------------------
 	// FFC
 	//------------------------------------------------------------
@@ -286,6 +269,7 @@ int cxpUserInit (void)
 	cameraParamUserReadMem(CAMERA_SAVE_USER_NUM, CAMERA_SAVE_FFC_NUMBER_ADRS, (unsigned int*) &address2nd, (unsigned int*) &FlatFieldCorrection_Selector);
 #endif
 
+
 	//------------------------------------------------------------
 	// DPC
 	//------------------------------------------------------------
@@ -296,7 +280,6 @@ int cxpUserInit (void)
 	DefectPixelCorrection_AdjustFfcSelector = 0;
 	DefectPixelCorrection_AdjustBrightSelector = 0;
 #endif
-#endif//@@@1
 
 
 	//---------------------------------------------------------------
@@ -532,101 +515,6 @@ int cxpUserInit (void)
 }
 
 
-//**********************************************************************************
-//	LED: ledLinkState
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		pLinkStatus			：リンクステータス(bit=ch1/bit0=ch0【0=Link Down / 1=Link Up】)
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int cxpLedLinkState (unsigned int *pLinkStatus)
-{
-	int status = AVAL_STATUS_SUCCESS;
-	int linkStatusCurrent, linkStatusCurrentBit;
-	int port;
-
-	// 今までの状態を取得
-	linkStatusCurrentBit = *pLinkStatus;
-
-	for (port=0; port<CXP_PORT_COUNT; port++)
-	{
-		// ケーブル接続状態取得
-		if ((status = cxpGetCableConnection (port, &linkStatusCurrent)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
-
-		// 現在の状態を反映
-		if (linkStatusCurrent == 0)
-			linkStatusCurrentBit &= ~(1<<port);
-		else
-			linkStatusCurrentBit |= (1<<port);
-
-
-		#if 0
-		if (ElectricalComplianceTest_Led != 0)
-		{
-			*pLinkStatus = linkStatusCurrentBit;
-			continue;
-		}
-		#endif
-
-		// Link状態の変化あり
-		if ((*pLinkStatus != linkStatusCurrentBit) || (gLinkStatusCheck != 0))
-		{
-			if (linkStatusCurrent == MODE_LINK_UP)
-			{
-				cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "CXP Link UP\n");
-
-				// コネクション確立
-			    cxpSetLed (port, LED_PATTERN5); // solid green;
-			}
-			else
-			{
-				cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "CXP Link Down\n");
-
-				// Abort the previous acquisition
-				acquisitionAbort();
-
-				// LED Connection Detection
-				cxpSetLed (port, LED_PATTERN4); // fast pulse Orange
-			}
-
-			if (gLinkStatusCheck != 0)
-				gLinkStatusCheck = 0;
-			
-			// 今回のステータスを保存
-			*pLinkStatus = linkStatusCurrentBit;
-		}
-	}
-
-_DONE:
-	return (status);
-}
-
-
-
-//**********************************************************************************
-//	LED Connection Detection
-//----------------------------------------------------------------------------------
-//	[ INPUT ]
-//		-
-//	[ OUTPUT ]
-//		AVAL_STATUS_SUCCESS	：正常終了
-//		上記以外				：異常終了
-//==================================================================================
-int cxpLedConnectionDetection (void)
-{
-	int port;
-
-	// LED Connection Detection
-	for (port=0; port<CXP_PORT_COUNT; port++)
-		cxpSetLed (port, LED_PATTERN4); // fast pulse Orange
-
-	return (AVAL_STATUS_SUCCESS);
-}
-
-
 
 //**********************************************************************************
 //	Get Link Num
@@ -665,6 +553,45 @@ int cxpGetLinkCount (unsigned int *pCount)
 
 	*pCount = count;
 
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	Cxpケーブル接続状態を取得
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		port				：ポート番号
+//		pMode				：CXPケーブル接続状態を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int cxpGetCableConnection (int port, int *pMode)
+{
+	int status = AVAL_STATUS_SUCCESS;
+
+	// Check port Parameter
+	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		sprintf (gLogMsgBuff, "CXP Cable Connection port(%d) Parameter Error.(Min:%d / Max:%d)\n", port, CXP_PORT_MIN, CXP_PORT_MAX);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, gLogMsgBuff);
+		goto _DONE;
+	}
+
+	// Check pDatapModeParameter
+	if (pMode == NULL)
+    {
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP Cable Connection pMode NULL Parameter Error.\n");
+		goto _DONE;
+    }
+
+	// Cable Connection状態を取得する
+	*pMode = 1;
+	
 _DONE:
 	return (status);
 }
@@ -767,15 +694,8 @@ int cxpIpInitialize (void)
 	char c;
 	unsigned int data, wsize;
 		
-//@@@@1
-	DEBUG_PRINT_FORCE("Param Start111\n");
-//@@@@1
-	data = IN32 (FPGA_CXP_TOP_CTRL_ADRS);
-//@@@@1
-	DEBUG_PRINT_FORCE("DATA = 0x%x\n", data);
-//@@@@1
-
 	// CoaXPress IP Reset Cancel
+	data = IN32 (FPGA_CXP_TOP_CTRL_ADRS);
 	data &= ~FPGA_CXP_TOP_CTRL_RSTN;
 	OUT32 (FPGA_CXP_TOP_CTRL_ADRS, data);
 
@@ -796,38 +716,6 @@ int cxpIpInitialize (void)
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CXP, AVAL_STATUS_TIMEOUT);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "CXP Reset Cancel Timeout Error.\n");
 	}
-
-//@@@@1
-	DEBUG_PRINT_FORCE("Param0\n");
-
-	//@@@1OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, 2560);
-	OUT32(FPGA_CXP_S0_XSIZE_OFFSET_ADRS, 2592);
-
-//@@@@1
-	DEBUG_PRINT_FORCE("Param1\n");
-//@@@@1
-
-	//@@@1OUT32(FPGA_CXP_S0_YSIZE_OFFSET_ADRS, 2048);
-	OUT32(FPGA_CXP_S0_YSIZE_OFFSET_ADRS, 2056);
-
-//@@@@1
-	DEBUG_PRINT_FORCE("Param2\n");
-//@@@@1
-
-	//OUT32(FPGA_CXP_S0_DSIZE_ADRS, (2560*8/32));
-	OUT32(FPGA_CXP_S0_DSIZE_ADRS, (2592*8/32));
-
-//@@@@1
-	DEBUG_PRINT_FORCE("Param3\n");
-//@@@@1
-
-	OUT32(FPGA_CXP_S0_TAPG_PIXEL_ADRS, CXP_REG_PIXEL_MONO8);
-
-//@@@@1
-	DEBUG_PRINT_FORCE("Param4\n");
-//@@@@1
-
-	//@@@2OUT32(FPGA_CXP_TEST_PATTERN_WIDTH_HEIGHT_ADRS, 0x08000A00);
 
 	return (status);
 }
@@ -913,6 +801,90 @@ int cmdExecuteStatus (void)
 
 	return (status);
 }
+
+
+extern  unsigned int StreamPacketSizeMax_st;
+extern  unsigned int StreamPacketSizeMaxSave_st;
+
+//**********************************************************************************
+//	Check Stream Packet Size
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int cxpCheckStreamPacketSize (void)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int widthSize, heightSize;
+	int bit, bitSize;
+	int packetSize, calcPacketSize;
+	int amari;
+	unsigned int data32;
+
+	// Get Width Size
+	if ((status = aoiGetWidth (&widthSize)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Get Height Size
+	if ((status = aoiGetHeight (&heightSize)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Get Bit
+	if ((status = aoiGetBitWidth (&bit)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	
+	if (bit == 8)
+		bitSize = 1;
+	else
+		bitSize = 2;
+
+	// Get Packet Size
+	data32 = IN32(FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS);
+	data32 &= 0xffff0000;
+	packetSize = data32 >> 16;
+
+	amari = (((widthSize * heightSize * bitSize) / 4) + 25 + (2 * heightSize)) % (packetSize/4 - 8);
+
+	//@@@1
+	//DEBUG_PRINT_FORCE("amari = %d\n", amari);
+	//DEBUG_PRINT_FORCE("StreamPacketSizeMax_st = 0x%x\n", StreamPacketSizeMax_st);
+	//DEBUG_PRINT_FORCE("packetSize = 0x%x\n", packetSize);
+	//DEBUG_PRINT_FORCE("widthSize = %d\n", widthSize);
+	//DEBUG_PRINT_FORCE("heightSize = %d\n", heightSize);
+	//DEBUG_PRINT_FORCE("bitSize = %d\n", bitSize);
+	//@@@1
+	
+	if (amari == 1)
+	{
+		if (packetSize == StreamPacketSizeMaxSave_st)
+		{
+			calcPacketSize = StreamPacketSizeMax_st - 0x10;
+			StreamPacketSizeMax_st -= 0x10;
+		}
+		else
+		{
+			calcPacketSize = StreamPacketSizeMaxSave_st;
+		}
+
+		data32 &= 0xffff;
+		data32 |= (calcPacketSize << 16);
+		OUT32 (FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS, data32);
+
+		//@@@1
+		//DEBUG_PRINT_FORCE("@StreamPacketSizeMax_st = 0x%x\n", StreamPacketSizeMax_st);
+		//DEBUG_PRINT_FORCE("@packetSize = 0x%x\n", packetSize);
+		//DEBUG_PRINT_FORCE("@calcPacketSize = 0x%x\n", calcPacketSize);
+		//DEBUG_PRINT_FORCE("@Data = 0x%x\n", data32);
+		//@@@1
+	}
+
+_DONE:
+	return (status);
+}
+
 
 #endif // #if defined (IF_CXP)
 

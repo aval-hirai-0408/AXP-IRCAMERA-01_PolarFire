@@ -69,14 +69,9 @@ int consoleInitialize (void)
 	int status;
 	int mode;
 
-#if 0 //@@@1
 	// Get Console Mode
 	if ((status = cameraParamCommonReadMem (CAMERA_SAVE_COMMON_CONSOLE_MODE_ADRS, (unsigned int *)&mode)) != AVAL_STATUS_SUCCESS)
 		return (status);
-
-#else
-	mode = 0;
-#endif //@@@1
 
 	// 管理外に設定
 	OUT32 (FIRM_DATA_UART_CONSOLE_MODE_ADRS, mode);
@@ -115,8 +110,8 @@ int consoleSetMode (int mode)
 		goto _DONE;
 
 	// Save Console Mode(ROM)
-	//@@@1if ((status = cameraParamCommonWriteRom (CAMERA_SAVE_COMMON_CONSOLE_MODE_ADRS, mode)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
+	if ((status = cameraParamCommonWriteRom (CAMERA_SAVE_COMMON_CONSOLE_MODE_ADRS, mode)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
 _DONE:
 	return (status);

@@ -44,9 +44,11 @@ int hwInitialize (int cpuType)
 
 	// ROI Area Mode初期化
 	OUT32 (FIRM_DATA_ROI_AREA_MODE_ADRS, ROI_AREA_MODE_DEFAULT_SIZE);
+	//@@@1OUT32 (FIRM_DATA_ROI_AREA_MODE_ADRS, ROI_AREA_MODE_FULL_SIZE);
 
 	// ROI Area Size初期化
 	OUT32 (FIRM_DATA_ROI_AREA_SIZE_ADRS, ROI_AREA_MODE_DEFAULT_SIZE);
+	//@@@1OUT32 (FIRM_DATA_ROI_AREA_SIZE_ADRS, ROI_AREA_MODE_FULL_SIZE);
 
 	// Variant Type
 	OUT32 (FIRM_DATA_VARIANT_MODE_ADRS, DEVICE_VARIANT_TYPE);
@@ -57,7 +59,7 @@ int hwInitialize (int cpuType)
 	// X Flip Mode
 #if defined (MODE_SENSOR_XFLIP)
 
-	OUT32 (FPGA_XFLIP_CTRL_ADRS, 0);
+	//@@@1OUT32 (FPGA_XFLIP_CTRL_ADRS, 0);
 
 	dpcSetXFlipFlag (MODE_ENABLE);
 
@@ -78,7 +80,6 @@ int hwInitialize (int cpuType)
 	OUT32 (FIRM_DATA_GRADATION_COMPRESS_GAIN_FIRST, 0);
 	OUT32 (FIRM_DATA_GRADATION_COMPRESS_GAIN_SECOND, 0);
 #endif
-
 
 #if defined (MODE_FFC_SHADING_LINE)
 	// FFC Move Average
@@ -137,7 +138,6 @@ int hwInitialize (int cpuType)
 	// Get InterFace ID
 	getInterfaceId (&gInterFaceID);
 
-	
 	//------------------------------------------------------------
 	// Console Initialize
 	//------------------------------------------------------------
@@ -193,16 +193,11 @@ int hwInitialize (int cpuType)
 	if ((status = consoleInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 
-#if 0 //@@@1
 	//------------------------------------------------------------
 	// DMA Initialize
 	//------------------------------------------------------------
 	if ((status = dmaInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-#endif //@@@1
-	//@@@1
-	DEBUG_PRINT_FORCE("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@A\n");
-	//@@@1
 	
 	//------------------------------------------------------------
 	// Sensor Initialize
@@ -234,7 +229,6 @@ int hwInitialize (int cpuType)
 			firmErrorAttention (status);
 	}
 #endif
-
 
 	//------------------------------------------------------------
 	// ボードエラーステータス初期化
@@ -388,13 +382,11 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
-
 	//------------------------------------------------------------
 	// Timing Generator Version2初期化
 	//------------------------------------------------------------
 	if ((status = timingGeneratorVersion2Initalize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-
 
 	if (mode == HW_INIT_MODE_POWER_ON)
 	{
@@ -437,7 +429,6 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
-#if 0	//@@@1
 	//------------------------------------------------------------
 	// LUT初期化
 	//------------------------------------------------------------
@@ -445,7 +436,6 @@ int hwInitialize2 (int mode)
 	if ((status = lutInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-#endif //@@@1
 
 	//------------------------------------------------------------
 	// Digital Offset Gain Initialize

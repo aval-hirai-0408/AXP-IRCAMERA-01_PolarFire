@@ -77,6 +77,7 @@ extern unsigned int *gpCameraCommonParameter;
 #define CAMERA_SAVE_COMMON_USER_PARAM_MODE_ADRS				(0x04)	// User Parameter0/1/2 どちらを使用するかを判断
 #define CAMERA_SAVE_COMMON_CONSOLE_MODE_ADRS				(0x08)	// Console ON/OFF
 #define CAMERA_SAVE_COMMON_BAUDRATE							(0x0c)	// Baudrate
+#define CAMERA_SAVE_COMMON_FFC_MODE2_ADRS					(0x10)	// FFC Mode2 //@@@1
 
 #define CAMERA_SAVE_BAUD_DEFAULT							(115200)// ボーレートデフォルト
 
@@ -106,10 +107,10 @@ extern unsigned int *gpCameraCommonParameter;
 #define CAMERA_SAVE_FFC_ADRS								(0x0100)
 #define CAMERA_SAVE_FFC_SIZE								(0x80)
 	#define CAMERA_SAVE_FFC_ENABLE_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x00)		// FFCイネーブル
-	#define CAMERA_SAVE_FFC_FLASH_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x18)		// FFC Flashアドレス
-	#define CAMERA_SAVE_FFC_NUMBER_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x20)		// FFC番号
-	#define CAMERA_SAVE_FFC_COR_MODE_ADRS					(CAMERA_SAVE_FFC_ADRS + 0x28)		// FFC補正モード
-	#define CAMERA_SAVE_FFC_SIZE_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x2C)		// FFC Size
+	#define CAMERA_SAVE_FFC_FLASH_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x08)		// FFC Flashアドレス
+	#define CAMERA_SAVE_FFC_NUMBER_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x10)		// FFC番号
+	#define CAMERA_SAVE_FFC_COR_MODE_ADRS					(CAMERA_SAVE_FFC_ADRS + 0x18)		// FFC補正モード
+	#define CAMERA_SAVE_FFC_SIZE_ADRS						(CAMERA_SAVE_FFC_ADRS + 0x20)		// FFC Size
 
 // DPC
 #define CAMERA_SAVE_DPC_ADRS								(0x0180)
