@@ -341,8 +341,9 @@ typedef struct
 
 #define DeviceTemperature_Fpga_Max								( 0x0000A218)  // RW; 4 bytes
 #define DeviceTemperature_Fpga_Min								( 0x0000A21C)  // RW; 4 bytes
-
+#define DeviceTemperatureAlarmMax_Sensor						( 0x0000A220)  // RW; 4 bytes
 #define DeviceTemperatureAlarmMin_Sensor						( 0x0000A224)  // RW; 4 bytes
+#define DeviceTemperatureAlarmMax_Housing						( 0x0000A228)  // RW; 4 bytes
 #define DeviceTemperatureAlarmMin_Housing						( 0x0000A22C)  // RW; 4 bytes
 #define DeviceTemperatureTarget_Min								( 0x0000A230)  // RW; 4 bytes
 #define DeviceTemperatureTarget_Max								( 0x0000A234)  // RW; 4 bytes
@@ -432,11 +433,17 @@ typedef struct
 // Group: AcquisitionControl
 //
 //====================================================================================
-#define AcquisitionFrameRate									( 0xA034 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
+#define LineDelay												( 0xA02C ) // RW; 4 bytes; video_gap_x;    Additional gap after each image line in pixels.
+#define FrameDelay												( 0xA030 ) // RW; 4 bytes; video_gap_y;
+#define AcquisitionFrameRate									( 0xA034 ) // RW; 4 bytes
+#define AcquisitionFrameRateRaw									( 0xA038 ) // RW; 4 bytes
+#define ExposureTime											( 0xA03C ) // RW; 4 bytes
 
 #define AcquisitionStart										( 0xA050 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define AcquisitionStop											( 0xA054 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define AcquisitionAbort										( 0xA058 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
+#define AcquisitionMode											( 0xA05C ) // RW; 4 bytes
+#define AcquisitionFrameCount									( 0xA060 ) // RW; 4 bytes
 
 #define AcquisitionPreset										( 0xB004 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define     AcquisitionPreset_Off								(  0 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
@@ -487,6 +494,7 @@ typedef struct
 #define LUTThreshold											( 0x0000E010 ) // RW; 4 bytes;
 #define LUTGamma												( 0x0000E014 ) // RW; 4 bytes;
 #define LUTBaseAdrs												( 0x0000E018 ) // RW; 4 bytes;
+#define LUTEnable												( 0x0000E020 ) // RW; 4 bytes;
 #define LUTValue												( 0x0000E028 ) // RW; 4 bytes;
 
 
@@ -878,7 +886,7 @@ typedef struct
 // Group: CoaXPress
 //
 //====================================================================================
-#define CXP_TEST_SEND_RECIVE_SELECTOR							(0x0000D4B0) // RW; 4 bytes;
+#define TestSendRecvSelector									(0x0000D4B0) // RW; 4 bytes;
 #define CXP_CONNECTION_CONFIG_STATUS							(0x0000D4B4) // RW; 4 bytes;
 
 
@@ -999,8 +1007,6 @@ typedef struct
 #define GevSCPSPacketSize		 								( 0x00000D04 ) // RW; 2 bytes; Bootstrap D16 to D31
 #define GevSCPD													( 0x00000D08 ) // RW; 4 bytes; Bootstrap
 #define GevSCDA													( 0x00000D18 ) // RW; 4 bytes; Bootstrap
-#define LineDelay												( 0x0000A02C ) // RW; 4 bytes; video_gap_x;    Additional gap after each image line in pixels.
-#define FrameDelay												( 0x0000A030 ) // RW; 4 bytes; video_gap_y;
 
 
 //====================================================================================

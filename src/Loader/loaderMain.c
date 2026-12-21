@@ -132,8 +132,7 @@ void read_program_from_flash_and_copy_to_ddr(void)
 		//*(volatile uint32_t*)(DDR_BASE_ADDRESS+i) = 0x55555555;
 
 	// Get Dipsw
-	//@@@1getDipsw (&dipsw);
-	dipsw = 0;
+	getDipsw (&dipsw);
 
 	if ((dipsw & 0x01) != 0)
 		flashAdrs = FLASH_PRGRAM_START_BACKUP_ADRS;

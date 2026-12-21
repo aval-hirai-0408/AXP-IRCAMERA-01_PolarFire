@@ -64,9 +64,7 @@ int peltierInitialize (void)
 	int peltierState = MODE_ENABLE;
 #endif
 #endif
-#if defined (MODE_PELTIER_CTRL)
 	int powerLevel;
-#endif
 
 	cameraLogMsg (MSG_LEVEL_INFO, __FILE__, __func__, __LINE__, status, "Peltier Initialize\n");
 
@@ -110,8 +108,6 @@ int peltierInitialize (void)
 	// GPIO I2C Enable
 	OUT32 (FPGA_GPIO_IF_I2C_CTRL_ADRS, (FPGA_GPIO_IF_I2C_LTC_ENABLE_BIT | FPGA_GPIO_IF_I2C_TCA_ENABLE_BIT));
 
-	
-#if defined (MODE_PELTIER_CTRL)
 	// Start Flag
 	peltierSetPowerStartFlag (0);
 
@@ -127,7 +123,6 @@ int peltierInitialize (void)
 
 	// Peltier Control Init
 	//peltierControlProcsInit ();
-#endif
 
 	//------------------------------------------------------------
 	// 温度異常ステータスクリア
@@ -265,7 +260,24 @@ int peltierInitialize (void)
 	}
 #endif // #if defined (MODE_PELTIER)
 
-	
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	割り込みの有効化
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		-
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int peltierInterruptEnable (void)
+{
+	int status = AVAL_STATUS_SUCCESS;
+
 	//------------------------------------------------------------
 	// Sensor Alarm Interrupt
 	//------------------------------------------------------------
@@ -279,8 +291,7 @@ int peltierInitialize (void)
 	//------------------------------------------------------------
 	// グローバル割り込み有効
 	//------------------------------------------------------------
-	if ((status = peltierSetGlobalInt (MODE_ENABLE)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
+	peltierSetGlobalInt (MODE_ENABLE);
 
 	//------------------------------------------------------------
 	// FPGA Alarm Interrupt Enable
@@ -294,10 +305,8 @@ int peltierInitialize (void)
 	//------------------------------------------------------------
     MIV_PLIC_enable_irq (&g_plic, MIV_PLIC_EXT6_IRQn);
 
-_DONE:
 	return (status);
 }
-
 
 //**********************************************************************************
 //	Sensor温度割り込み
@@ -320,6 +329,14 @@ void MIV_PLIC_EXT5_IRQHandler (void)
 
 	//@@@1
 	DEBUG_PRINT_FORCE("@@@1 Sensor Temp Int = 0x%x / Enable = 0x%x\n", intStatus, intEnable);
+	//@@@1
+
+	//@@@1
+	{
+		double dataD;
+		peltierGetSensorTemp(&dataD);
+		DEBUG_PRINT_FORCE ("Temp = %f\n",dataD);
+	}
 	//@@@1
 
 	// Clear Interrupt
@@ -2549,10 +2566,12 @@ int peltierSetPowerLevel (int level)
 		high = PELTIER_POWER_LEVEL_HIGH_CLIP;
 	else
 	{
+		high = PELTIER_POWER_LEVEL_ULTRA_CLIP;
+#if 0//@@@1
 		// Get Power Supply
 		if ((status = cameraPowerSupply (&powerSupply)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
-#if 0//@@@1
+
 		// 電源供給もとにより、Clip値が異なる
 		if (powerSupply & FPGA_POWER_STATUS_POWER_CONNECTOR)
 		{

@@ -636,30 +636,43 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Acquisition Mode取得
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_MODE_ADRS:
+		case AcquisitionMode:
 			*status = acquisitionGetMode((int*)&value);
 			break;
 
 		//----------------------------------------------------------------------------------
 		// Acquisition Frame Count取得
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_FRAME_COUNT_ADRS:
-			value = IN32(GENICAM_ACQUISITION_FRAME_COUNT_ADRS);
+		case AcquisitionFrameCount:
+			*status = acquisitionGetFrameCount ((unsigned int *)&value);
 			break;
 
 		//----------------------------------------------------------------------------------
 		// Acquisition Frame Rate取得(Rateバージョン)
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRate:
-	    	*status = acquisitionGetFrameRate(&dblValue);
+			if ((*status = acquisitionGetFrameRate(&dblValue)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			value = (unsigned int)(dblValue * 100);
 			break;
 
 		//----------------------------------------------------------------------------------
+		// Acquisition Frame Rate Raw取得
+		//----------------------------------------------------------------------------------
+		case AcquisitionFrameRateRaw:
+			if ((*status = acquisitionGetFrameRate(&dblValue)) != AVAL_STATUS_SUCCESS)
+				break;
+
+			value = (unsigned int)((1.0 / dblValue) * _1US);
+			break;
+		//----------------------------------------------------------------------------------
 		// Acquisition Frame Rate最大値取得
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRateMax:
-			*status = rateMax ((double*)&dblValue);
+			if ((*status = rateMax ((double*)&dblValue)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue *= 100;
 			value = (u32)dblValue;
 			break;
@@ -668,7 +681,9 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Acquisition Frame Rate最小値取得
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRateMin:
-			*status = rateMin ((double*)&dblValue);
+			if ((*status = rateMin ((double*)&dblValue)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue *= 100;
 			value = (u32)dblValue;
 			break;
@@ -677,10 +692,9 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Acquisition Frame Rate Raw(Time)最大値取得
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRateRawMax:
-			if ((*status = rateMax (&dblValue)) != AVAL_STATUS_SUCCESS)
+			if ((*status = rateMin (&dblValue)) != AVAL_STATUS_SUCCESS)
 				break;
 
-			// Rate時間取得
 			value =  (1.0 / dblValue) * _1US;
 			break;
 
@@ -688,10 +702,9 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Acquisition Frame Rate Raw(Time)最小値取得
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRateRawMin:
-			if ((*status = rateMin (&dblValue)) != AVAL_STATUS_SUCCESS)
+			if ((*status = rateMax (&dblValue)) != AVAL_STATUS_SUCCESS)
 				break;
 
-			// Rate時間取得
 			value =  (1.0 / dblValue) * _1US;
 			break;
 
@@ -712,7 +725,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// 露光時間(us単位)取得
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_EXPOSURE_ADRS:
+		case ExposureTime:
 			*status = acquisitionGetExposure ((unsigned int*) &value);
 			break;
 
@@ -1391,7 +1404,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// LUT Control取得
 		//----------------------------------------------------------------------------------
-		case FPGA_LUT_CTRL_ADRS:
+		case LUTEnable:
 			*status = lutGetEnable( (int*)&value2nd, (int*)&value3rd);
 			value = value3rd;
 			break;
@@ -1598,10 +1611,11 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction画素x座標取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCoordinateX:
+
 			if( DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_X;
 			else
-				value = cmdExecuteStatus ();
+				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value, (int *)&value2nd);
 
 			break;
 		
@@ -1612,7 +1626,7 @@ u32 get_user_reg (u32 address, u16 *status)
 			if( DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_Y;
 			else
-				value = cmdExecuteStatus ();
+				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value2nd, (int *)&value);
 
 			break;
 
@@ -2318,6 +2332,7 @@ u32 get_user_reg (u32 address, u16 *status)
 			value = IN32 (GENICAM_DIGITAL_LINE_DNF_ADRS);
 			break;
 
+//@@@1
 		//----------------------------------------------------------------------------------
 		// GPIO de-buncer0 mask address取得
 		//----------------------------------------------------------------------------------
@@ -2328,6 +2343,31 @@ u32 get_user_reg (u32 address, u16 *status)
 
 			// DNF取得
 			value = IN32 ((GENICAM_DIGITAL_LINE0_DNF_ADRS + (GENICAM_DIGITAL_LINE_INTERVAL * address2nd)));
+
+			break;
+//@@@1
+
+		//----------------------------------------------------------------------------------
+		// DNF High取得
+		//----------------------------------------------------------------------------------
+		case LineDebouncerHigh:
+
+			// Get Line Selector
+			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
+
+			*status = gpioGetDnf (address2nd, (unsigned int *)&value, (unsigned int *)&value2nd);
+
+			break;
+
+		//----------------------------------------------------------------------------------
+		// DNF Low取得
+		//----------------------------------------------------------------------------------
+		case LineDebouncerLow:
+
+			// Get Line Selector
+			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
+
+			*status = gpioGetDnf (address2nd, (unsigned int *)&value2nd, (unsigned int *)&value);
 
 			break;
 
@@ -2928,18 +2968,12 @@ u32 get_user_reg (u32 address, u16 *status)
 		// DeviceMainVolt取得
 		//--------------------------------------------------------------------------------
 #if defined (MODE_VOLTAGE_IF_BOARD)
-	#if defined (MODE_BOARD_ACB532GE) || defined (MODE_BOARD_ACB531CXP)
 		case DeviceMainVolt:
-			if (gInterFaceID == INTERFACE_CXP)
-				*status = voltIfGet90va (&dblValue);
-			//@@@1else
-				//@@@1*status = voltIfGet240v (&dblValue);
+			*status = voltIfGet24_0 (&dblValue);
 			fltValue = (float) dblValue;
 			value = (int)(fltValue * DEVICE_VOLT_UNIT);
 			break;
-	#endif // #if defined (MODE_BOARD_ACB523GE) || defined (MODE_BOARD_ACB525CXP)
-#endif // #if defined (MODE_VOLTAGE_IF_BOARD)
-
+#endif
 
 		//--------------------------------------------------------------------------------
 		// SensorBlackPixel取得
@@ -3208,14 +3242,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
-		// Sensor Min Target Temperature取得
-		//--------------------------------------------------------------------------------
-		case DeviceTemperatureTarget_Min:
-			*status = peltierGetTargetMinMax (&dblValue,&dblValue2nd);
-			value = (int)dblValue;
-			break;
-
-		//--------------------------------------------------------------------------------
 		// Sensor Max Target Temperature取得
 		//--------------------------------------------------------------------------------
 		case DeviceTemperatureTarget_Max:
@@ -3224,9 +3250,17 @@ u32 get_user_reg (u32 address, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
+		// Sensor Min Target Temperature取得
+		//--------------------------------------------------------------------------------
+		case DeviceTemperatureTarget_Min:
+			*status = peltierGetTargetMinMax (&dblValue,&dblValue2nd);
+			value = (int)dblValue;
+			break;
+
+		//--------------------------------------------------------------------------------
 		// Sensor Alarm Max Temperature取得
 		//--------------------------------------------------------------------------------
-		case FPGA_PELTIER_SENSOR_ALM_ADRS:
+		case DeviceTemperatureAlarmMax_Sensor:
 			*status = peltierGetSensorTempAlarm (&dblValue, &dblValue2nd);
 			fltValue = (float) dblValue;
 			value = (int) fltValue;
@@ -3244,7 +3278,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Case Alarm Max Temperature取得
 		//--------------------------------------------------------------------------------
-		case FPGA_PELTIER_CASE_ALM_ADRS:
+		case DeviceTemperatureAlarmMax_Housing:
 			*status = peltierGetCaseTempAlarm (&dblValue, &dblValue2nd);
 			fltValue = (float) dblValue;
 			value = (u32) fltValue;
@@ -3305,14 +3339,12 @@ u32 get_user_reg (u32 address, u16 *status)
 			value = (int)IN32 (BOARD_STATUS_CASE_TEMP_ADRS);
 			break;
 
-#if defined (MODE_PELTIER_CTRL)
 		//--------------------------------------------------------------------------------
 		// DevicePeltierPowerLevel取得
 		//--------------------------------------------------------------------------------
 		case DevicePeltierPowerLevel:
 			*status = peltierGetPowerLevel ((int *)&value);
 			break;
-#endif
 
 #if defined (MODE_PELTIER_VOLT_CURRENT)
 		//--------------------------------------------------------------------------------
@@ -3788,22 +3820,11 @@ u32 get_user_reg (u32 address, u16 *status)
 			// Note:
 			//
 			//====================================================================================
-			//@@@1if ((address >= FPGA_LUT_MEM1_ADRS)	&& (address < FPGA_LUT_MEM1_ADRS + LUT_DATA_SIZE))
-			//@@@1{
-				//@@@1*status = aoiGetBitWidth((int*) &value2nd);		// ビット幅取得
-				//@@@1*status = aoiGetShift((int) value2nd, (int*) &value3rd);// シフト数取得
-				//@@@1value2nd = (int) IN32(address);
-				//@@@1value = (value2nd & LUT_DATA_MASK) >> value3rd; // Mask the actual LUT address from a virtual address
-				//@@@1break;
-			//@@@1}
-			//@@@1else if ((address >= FPGA_LUT_MEM2_ADRS) && (address < FPGA_LUT_MEM2_ADRS + LUT_DATA_SIZE))
-			//@@@1{
-				//@@@1*status = aoiGetBitWidth((int*) &value2nd); // ビット幅取得
-				//@@@1*status = aoiGetShift((int) value2nd, (int*) &value3rd); // シフト数取得
-				//@@@1value2nd = (int) IN32(address);
-				//@@@1value = (value2nd & LUT_DATA_MASK) >> value3rd; // Mask the actual LUT address from a virtual address
-				//@@@1break;
-			//@@@1}
+			if ((address >= FPGA_LUT_MEM1_ADRS)	&& (address < FPGA_LUT_MEM1_ADRS + LUT_DATA_SIZE))
+			{
+				*status = lutGetTableData (LUT_SELECT1, (address - FPGA_LUT_MEM1_ADRS), (unsigned int *)&value);
+				break;
+			}
 
 			//====================================================================================
 			//
@@ -3813,12 +3834,6 @@ u32 get_user_reg (u32 address, u16 *status)
 			//====================================================================================
 			if ((address >= xmlStartAddress) && (address < xmlStartAddress + xmlSize + 1024))
 			{
-				//valueBuffer  = (u32*)fileBuffer[FileSelector_XML]; //Gets the start pointer of XML file buffer
-				//if(valueBuffer!=0)
-				//{
-				//	valueBuffer +=(address2nd>0)?address2nd/4:0;
-				//	value = SWAP_L((*valueBuffer));
-				//}
 				address2nd = address - xmlStartAddress;
 				value = IN32 ((FIRM_XML_FILE_ADRS + address2nd));
 				value = SWAP_L (value);
@@ -4086,6 +4101,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// OffsetX設定
 		//--------------------------------------------------------------------------------
 		case CameraOffsetX:
+
 			if (IN32(FIRM_DATA_CPU1_BOOT_FLAG) != 0)
 				*status = aoiSetWidthOffset((int)value);
 
@@ -4812,7 +4828,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Acquisition Mode設定
 		//--------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_MODE_ADRS:
+		case AcquisitionMode:
 			*status = acquisitionSetMode (value);
 			video_acq_mode = value;
 			break;
@@ -4820,16 +4836,16 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Acquisition Frame Count設定
 		//--------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_FRAME_COUNT_ADRS:
+		case AcquisitionFrameCount:
 			*status = acquisitionSetFrameCount ((unsigned int )value);
 			break;
 
 		//----------------------------------------------------------------------------------
-		// Acquisition Frame Rate設定(Rateバージョン)設定
+		// Acquisition Frame Rate設定(Rateバージョン)
 		//----------------------------------------------------------------------------------
 		case AcquisitionFrameRate:
 			dblValue = (double)value / 100;
-	    	*status = acquisitionSetFrameRate(dblValue);
+		*status = acquisitionSetFrameRate(dblValue);
 		
 			// フレームレートを正式に変更してきたので、以下領域はクリア
 			// この領域がクリアされるまでは、CXPのConnectionConfigの
@@ -4837,6 +4853,20 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			OUT32 (FIRM_DATA_FRAME_RATE_DEFAULT, 0);
 			OUT32 (FIRM_DATA_EXPOSURE_DEFAULT, 0);
 
+			break;
+
+		//----------------------------------------------------------------------------------
+		// Acquisition Frame Rate Raw設定
+		//----------------------------------------------------------------------------------
+		case AcquisitionFrameRateRaw:
+			dblValue = (double)((1.0 / (double)value) * _1US);
+		*status = acquisitionSetFrameRate(dblValue);
+
+			// フレームレートを正式に変更してきたので、以下領域はクリア
+			// この領域がクリアされるまでは、CXPのConnectionConfigの
+			// 切り替え時は常にこのフレームレート／露光時時間を設定する
+			OUT32 (FIRM_DATA_FRAME_RATE_DEFAULT, 0);
+			OUT32 (FIRM_DATA_EXPOSURE_DEFAULT, 0);
 			break;
 
 		//--------------------------------------------------------------------------------
@@ -4854,7 +4884,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// ExposureTime 露光時間(us単位)設定
 		//--------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_EXPOSURE_ADRS:
+		case ExposureTime:
 			*status = acquisitionSetExposure((unsigned int) value);
 
 			// フレームレートを正式に変更してきたので、以下領域はクリア
@@ -4884,8 +4914,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// ExposureMode設定
 		//--------------------------------------------------------------------------------
 		case GENICAM_ACQUISITION_EXPOSURE_MODE_ADRS:
-			//@@@1*status = acquisitionSetExposureMode((unsigned int) value);
-			value = 0; //@@@1
+			*status = acquisitionSetExposureMode((unsigned int) value);
 			break;
 
 		//----------------------------------------------------------------------------------
@@ -5896,19 +5925,10 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
-		// FPGA_LUT_CTRL_ADRS設定
+		// Lut Control設定
 		//--------------------------------------------------------------------------------
-		case FPGA_LUT_CTRL_ADRS:
-			if (LUTSelector_Selector == UserSet_Default)
-			{
-				// Chose LUT1 corresponding to UserSet1 or UserSet2
-				*status = lutSetEnable((int) LUT_SELECT1, (int) value);
-			}
-			else
-			{
-				// Chose LUT1 or LUT2 corresponding to UserSet1 or UserSet2
-				*status = lutSetEnable((int) LUTSelector_Selector, (int) value);
-			}
+		case LUTEnable:
+			*status = lutSetEnable((int) LUTSelector_Selector, (int) value);
 			break;
 
 		//--------------------------------------------------------------------------------
@@ -6118,12 +6138,9 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			}
 			else
 			{
-				//*status = executeCommandDPCEdit(DefectPixel_Index,FIRM_CMD_DPC_GET_GRID,(u32*)&value,(u32*)&value2nd);
-
 				// Cmd Initialze
 				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 					break;
-
 				// DPC Get Grid
 				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value, (int *)&value2nd);
 				
@@ -7055,6 +7072,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 				OUT32 (GENICAM_DIGITAL_LINE_DNF_ADRS, value);
 				break;
 
+//@@@1
 		//--------------------------------------------------------------------------------
 		// GPIO de-bouncer0設定
 		//--------------------------------------------------------------------------------
@@ -7067,7 +7085,42 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			OUT32 ((GENICAM_DIGITAL_LINE0_DNF_ADRS + (GENICAM_DIGITAL_LINE_INTERVAL * address2nd)), value);
 
 			break;
+//@@@1
 
+
+		//----------------------------------------------------------------------------------
+		// DNF High設定
+		//----------------------------------------------------------------------------------
+		case LineDebouncerHigh:
+
+			// Get Line Selector
+			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
+
+			// Get DNF
+			if ((*status = gpioGetDnf (address2nd, (unsigned int *)&value2nd, (unsigned int *)&value3rd)) != AVAL_STATUS_SUCCESS)
+				break;
+
+			// Set DNF
+			*status = gpioSetDnf (address2nd, value, value3rd);
+
+			break;
+
+		//----------------------------------------------------------------------------------
+		// DNF Low設定
+		//----------------------------------------------------------------------------------
+		case LineDebouncerLow:
+
+			// Get Line Selector
+			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
+
+			// Get DNF
+			if ((*status = gpioGetDnf (address2nd, (unsigned int *)&value2nd, (unsigned int *)&value3rd)) != AVAL_STATUS_SUCCESS)
+				break;
+
+			// Set DNF
+			*status = gpioSetDnf (address2nd, value2nd, value);
+
+			break;
 		//--------------------------------------------------------------------------------
 		// UserOutputSelector設定
 		//--------------------------------------------------------------------------------
@@ -7861,7 +7914,11 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 				case 0:
 					break;
 				case 1:
-			
+					//@@@1
+					DEBUG_PRINT_FORCE("Diagnostic Start\n");
+					//@@@1
+
+
 					// Cmd Initialze
 					if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 						break;
@@ -7871,6 +7928,10 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 				
 					// Cmd Done
 					cmdExecuteDone ();
+
+					//@@@1
+					DEBUG_PRINT_FORCE("Diagnostic End\n");
+					//@@@1
 
 					break;
 				default:
@@ -8040,13 +8101,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
-		// Sensor Min Target Temperature
-		//--------------------------------------------------------------------------------
-		case DeviceTemperatureTarget_Min:
-			*status = GEV_STATUS_WRITE_PROTECT;
-			break;
-
-		//--------------------------------------------------------------------------------
 		// Sensor Max Target Temperature
 		//--------------------------------------------------------------------------------
 		case DeviceTemperatureTarget_Max:
@@ -8054,17 +8108,22 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			break;
 
 		//--------------------------------------------------------------------------------
+		// Sensor Min Target Temperature
+		//--------------------------------------------------------------------------------
+		case DeviceTemperatureTarget_Min:
+			*status = GEV_STATUS_WRITE_PROTECT;
+			break;
+
+		//--------------------------------------------------------------------------------
 		// Sensor Alarm Max Temperature設定
 		//--------------------------------------------------------------------------------
-		case FPGA_PELTIER_SENSOR_ALM_ADRS:
-			// Alarm取得
+		case DeviceTemperatureAlarmMax_Sensor:
 			if ((*status = peltierGetSensorTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
 				break;
 
 			intValue = (int)value;
 			dblValue = (double)intValue;
 
-			// Alarm設定
 			*status = peltierSetSensorTempAlarm (dblValue, dblValue2nd);
 			break;
 
@@ -8072,31 +8131,33 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// Sensor Alarm Min Temperature設定
 		//--------------------------------------------------------------------------------
 		case DeviceTemperatureAlarmMin_Sensor:
-			// Alarm取得
 			if ((*status = peltierGetSensorTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
 				break;
 
 			intValue = (int)value;
 			dblValue2nd = (double)intValue;
 
-			// Alarm設定
 			*status = peltierSetSensorTempAlarm (dblValue, dblValue2nd);
 			break;
 
 		//--------------------------------------------------------------------------------
 		// Case Alarm Max Temperature設定
 		//--------------------------------------------------------------------------------
-		case FPGA_PELTIER_CASE_ALM_ADRS:
-			*status = peltierGetCaseTempAlarm (&dblValue, &dblValue2nd);
+		case DeviceTemperatureAlarmMax_Housing:
+			if ((*status = peltierGetCaseTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue = value;
-		*status = peltierSetCaseTempAlarm (dblValue, dblValue2nd);
+			*status = peltierSetCaseTempAlarm (dblValue, dblValue2nd);
 			break;
 
 		//--------------------------------------------------------------------------------
 		// Case Alarm Min Temperature設定
 		//--------------------------------------------------------------------------------
 		case DeviceTemperatureAlarmMin_Housing:
-			*status = peltierGetCaseTempAlarm (&dblValue, &dblValue2nd);
+			if ((*status = peltierGetCaseTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue2nd = value;
 			*status = peltierSetCaseTempAlarm (dblValue, dblValue2nd);
 			break;
@@ -8105,7 +8166,9 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// FPGA Alarm Max Temperature設定
 		//--------------------------------------------------------------------------------
 		case DeviceTemperature_Fpga_Max:
-			*status = fpgaGetTempAlarm (&dblValue, &dblValue2nd);
+			if ((*status = fpgaGetTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue = value;
 			*status = fpgaSetTempAlarm (dblValue, dblValue2nd);
 			break;
@@ -8114,7 +8177,9 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// FPGA Alarm Min Temperature設定
 		//--------------------------------------------------------------------------------
 		case DeviceTemperature_Fpga_Min:
-			*status = fpgaGetTempAlarm (&dblValue, &dblValue2nd);
+			if ((*status = fpgaGetTempAlarm (&dblValue, &dblValue2nd)) != AVAL_STATUS_SUCCESS)
+				break;
+
 			dblValue2nd = value;
 			*status = fpgaSetTempAlarm (dblValue, dblValue2nd);
 			break;
@@ -8147,7 +8212,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			*status = GEV_STATUS_WRITE_PROTECT;
 			break;
 
-#if defined (MODE_PELTIER_CTRL)
 		//--------------------------------------------------------------------------------
 		// DevicePeltierPowerLevel設定
 		//--------------------------------------------------------------------------------
@@ -8163,7 +8227,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 				peltierSetPowerStartFlag (MODE_ENABLE);
 			}
 			break;
-#endif
 
 #if defined (MODE_PELTIER_VOLT_CURRENT)
 		//--------------------------------------------------------------------------------
@@ -8782,38 +8845,17 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 			//@@@1}
 
 
-			#if 0 //@@@1
 			//====================================================================================
 			//
 			// Group: LUT registers map of FPGA
 			// Note:
 			//
 			//====================================================================================
-			if (((address >= FPGA_LUT_MEM1_ADRS) && (address < FPGA_LUT_MEM1_ADRS + LUT_DATA_SIZE)) ||
-			    ((address >= FPGA_LUT_MEM2_ADRS) && (address < FPGA_LUT_MEM2_ADRS + LUT_DATA_SIZE)))
+			if ((address >= FPGA_LUT_MEM1_ADRS) && (address < FPGA_LUT_MEM1_ADRS + LUT_DATA_SIZE))
 			{
-				interval = offset = 0;
-				*status = aoiGetBitWidth((int*) &bit);			// ビット幅取得
-				*status = lutGetTablInterval(bit, (unsigned int*) &interval); // interval = 8bit=64,10bit=16,12bit=4,14bit=1
-				*status = aoiGetShift((int) bit, (int*) &value3rd); // シフト数取得
-				address2nd = address & LUT_DATA_MASK; // Mask the actual LUT address from a virtual address
-
-				if (value2nd == 14)
-				{
-					// 14 bits
-					OUT32(address, ((value & LUT_DATA_MASK)<<value3rd)); // 指定アドレスの上位に有効データを書き込む
-
-				}
-				else
-				{
-					for (i = 0; i < interval; i++, offset += LUT_TABLE_INTERVAL)
-					{
-						OUT32((address + offset), ((value & LUT_DATA_MASK) << value3rd)); // 指定アドレスの上位に有効データを書き込む
-					}
-				}
+				*status = lutSetTableData (LUT_SELECT1, (address - FPGA_LUT_MEM1_ADRS), value);
 				break;
 			}
-			#endif //@@@1
 
 			#if defined (IF_GIGE)
 			//====================================================================================

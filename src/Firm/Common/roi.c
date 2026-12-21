@@ -1047,7 +1047,9 @@ int aoiSetHeight (int size)
 	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
 	data32 |= (size << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
 	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS, data32);
-	
+
+	//@@@3
+
 #if defined (MODE_FRAMERATE_HIGH_SPEED)
 	if (hsMode == MODE_ENABLE)
 	{
@@ -1276,6 +1278,8 @@ int aoiSetHeightOffset (int offset)
 	// 設定
 	if ((status = roiSetHeightMain (offset, size)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+
+	//@@@3
 
 #if defined (MODE_CXP)
 	if (gInterFaceID == INTERFACE_CXP)
@@ -3207,16 +3211,12 @@ int roiGetAreaGridOffset (int *pX, int *pY)
 	if ((status = roiGetAreaFlag (&areaMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-//@@@1
-#if 1
 	// デフォルト領域ならば、オフセット付加
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 	{
 		*pX += IMG_WIDTH_OFFSET;
-		*pY += IMG_HEIGHT_OFFSET;
+		//@@@1*pY += IMG_HEIGHT_OFFSET;
 	}
-#endif
-//@@@1
 
 _DONE:
 	return (status);
@@ -3518,12 +3518,12 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 		//goto _DONE;
 
 	//width 最大値
-	//@@@1widthMax = WidthMax();
-	widthMax = sensorWidth();
+	widthMax = WidthMax();
+	//@@@4widthMax = sensorWidth();
 
 	//height 最大値
-	//@@@1heightMax = HeightMax();
-	heightMax = sensorHeight();
+	heightMax = HeightMax();
+	//@@@4heightMax = sensorHeight();
 
 	// offsetx取得
 	if((status = aoiGetWidthOffset(&offsetX)) != AVAL_STATUS_SUCCESS)

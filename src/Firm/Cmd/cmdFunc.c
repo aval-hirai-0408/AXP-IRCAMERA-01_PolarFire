@@ -113,13 +113,13 @@ int cmdGcp (void *str)
 		//--------------------------------------------------
 #if defined (MODE_VOLTAGE_FPGA_BOARD)
 		// FPGA Board Voltage Show
-		//@@@1voltFpgaBoardShow();
+		voltFpgaBoardShow();
 #endif
 
 
 #if defined (MODE_VOLTAGE_IF_BOARD)
 		// Interface Board Voltage Show
-		//@@@1voltIfBoardShow();
+		voltIfBoardShow();
 #endif
 	}
 	else if (argc == 2)

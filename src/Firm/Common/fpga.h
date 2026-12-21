@@ -178,7 +178,7 @@
 
 
 //----------------------------------------------------------------------
-// Sensor Image
+// Sensor Separator
 //----------------------------------------------------------------------
 #define FPGA_SENSOR_IMAGE_SEPARATOR_ADRS							(FPGA_BASE_ADRS_SENSOR+0x3000)
 #define FPGA_SENSOR_IMAGE_SEPARATOR_VERSION_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x00)
@@ -306,7 +306,7 @@
 	#define FPGA_PELTIER_TEC_VOLT_UNIT								(1.25)
 	#define FPGA_PELTIER_TEC_VOLT_MASK								(0xffff)
 	#define FPGA_PELTIER_TEC_VOLT_SHIFT								(16)
-	#define FPGA_PELTIER_TEC_CURRENT_UNIT							(1.00)
+	#define FPGA_PELTIER_TEC_CURRENT_UNIT							(4.7)
 	#define FPGA_PELTIER_TEC_CURRENT_MASK							(0xffff)
 	#define FPGA_PELTIER_TEC_CURRENT_SHIFT							(0)
 #define FPGA_PELTIER_TEC_POK_ADRS									(FPGA_PELTIER_ADRS + 0x108)
@@ -414,22 +414,6 @@
 
 //@@@1暫定
  #define FPGA_GPIO_DNF0_ADRS										(FPGA_GPIO_ADRS+0x08)
- #define FPGA_GPIO_DNF1_ADRS										(FPGA_GPIO_ADRS+0x0c)
-	#define GPIO_DNF_MODE_MIN										(GPIO_DNF_MODE0)
-	#define GPIO_DNF_MODE_MAX										(GPIO_DNF_MODE0)
-	#define GPIO_DNF_MODE0											(0)
-	#define GPIO_DNF_MODE1											(1)
-	#define GPIO_DNF_MODE3											(3)
-	#define GPIO_DNF_MAX											(0xffff)
-	#define GPIO_DNF_MASK											(0xffff)
-	#define GET_DNF_HIGH_DATA(x)									((x>>16)&GPIO_DNF_MASK)
-	#define GET_DNF_LOW_DATA(x)										(x&GPIO_DNF_MASK)
-	#define SET_DNF_DATA(high,low)									(((high&GPIO_DNF_MASK)<<16)|(low&GPIO_DNF_MASK))
-
-#define FPGA_GPIO_PULSE_OVER_BIT									(1<<31)
-  #define FPGA_GPIO_PULSE_TIME(reg)									((data & ~FPGA_GPIO_PULSE_OVER_BIT)/FPGA_GPIO_PULSE_CLOCK_HZ)
-#define FPGA_GPIO_PULSE_CLOCK_HZ									(50)
- #define FPGA_GPIO_PULSE_CLOCK_UNIT									(1000000)
  //@@@1暫定
  
 
@@ -582,7 +566,6 @@
 #define LUT_TABLE_INTERVAL											(4)
 
 // Make Ganma
-#define MAKE_GANMA_DATA(data,max,g)									(pow(((double)data/(double)max), (double)(1.0/g))*(double)max)
 #define MAKE_GANMA_CAMERA_DATA(data,max,g)							(pow(((double)data/(double)max), (double)g)*(double)max)
 
 // Threshold
@@ -1094,7 +1077,11 @@
  #define GENICAM_DIGITAL_LINE0_INVALIDATE_ADRS						(GENICAM_DIGITAL_CONTROL_ADRS+0x94)
  #define GENICAM_DIGITAL_LINE0_PROPERTY_ADRS						(GENICAM_DIGITAL_CONTROL_ADRS+0x98)
  #define GENICAM_DIGITAL_LINE0_DNF_ADRS								(GENICAM_DIGITAL_CONTROL_ADRS+0x9c)
-
+	#define GET_DNF_HIGH_DATA(x)									((x>>16)&GPIO_DNF_MASK)
+	#define GET_DNF_LOW_DATA(x)										(x&GPIO_DNF_MASK)
+	#define SET_DNF_DATA(high,low)									(((high&GPIO_DNF_MASK)<<16)|(low&GPIO_DNF_MASK))
+	#define GPIO_DNF_MAX											(0xffff)
+	#define GPIO_DNF_MASK											(0xffff)
  #define GENICAM_DIGITAL_LINE1_MODE_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0xa0)
  #define GENICAM_DIGITAL_LINE1_INVERT_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0xa4)
  #define GENICAM_DIGITAL_LINE1_STATUS_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0xa8)
@@ -1193,6 +1180,10 @@
  #define GENICAM_DIGITAL_LINE5_PWC_H_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0x42c)
  #define GENICAM_DIGITAL_LINE6_PWC_L_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0x430)
  #define GENICAM_DIGITAL_LINE6_PWC_H_ADRS							(GENICAM_DIGITAL_CONTROL_ADRS+0x434)
+	#define FPGA_GPIO_PULSE_OVER_BIT								(1<<31)
+	  #define FPGA_GPIO_PULSE_TIME(reg)								((data & ~FPGA_GPIO_PULSE_OVER_BIT)/FPGA_GPIO_PULSE_CLOCK_HZ)
+	#define FPGA_GPIO_PULSE_CLOCK_HZ								(50)
+	 #define FPGA_GPIO_PULSE_CLOCK_UNIT								(1000000)
 
 
 //------------------------------------------------------------------------------------------

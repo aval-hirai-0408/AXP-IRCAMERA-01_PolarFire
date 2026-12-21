@@ -213,7 +213,7 @@ int cameraSetStatusAll (void)
 	OUT32 (BOARD_STATUS_SENSOR_TEMP_ADRS, gPeltierSensorUpperTempCount);
 
 	// センサ温度下限カウント
-	//@@@1OUT32 (BOARD_STATUS_SENSOR_TEMP_LOWER_ADRS, gPeltierSensorLowerTempCount);
+	//OUT32 (BOARD_STATUS_SENSOR_TEMP_LOWER_ADRS, gPeltierSensorLowerTempCount);
 
 	// ケース温度カウント
 	OUT32 (BOARD_STATUS_CASE_TEMP_ADRS, gPeltierCaseUpperTempCount);

@@ -565,6 +565,14 @@ int hwInitialize2 (int mode)
 #endif
 
 
+#if defined(MODE_TEMP)
+	//------------------------------------------------------------
+	// Peltier Interrupt Enable
+	//------------------------------------------------------------
+	if ((status = peltierInterruptEnable ()) != AVAL_STATUS_SUCCESS)
+		firmErrorAttention (status);
+#endif
+
 	//------------------------------------------------------------
 	// Peltier Power初期化
 	//------------------------------------------------------------

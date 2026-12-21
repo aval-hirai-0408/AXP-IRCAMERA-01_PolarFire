@@ -2324,6 +2324,7 @@ int mdtFirmDownload (void);
 
 // peltier.c
 int peltierInitialize (void);
+int peltierInterruptEnable (void);
 int peltierSetMountState (int state);
 int peltierGetMountState (int *pState);
 int peltierCheckMountState (void);

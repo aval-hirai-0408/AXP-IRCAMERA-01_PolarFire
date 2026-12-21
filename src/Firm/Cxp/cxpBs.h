@@ -86,6 +86,7 @@ unsigned int StreamPacketSizeMaxSave_st   = 1024;	//@@@1
 unsigned int ConnectionConfig_st          = DEFAULT_CONNECTION_CONFIG_DEFAULT;
 unsigned int ConnectionConfigDefault_st   = DEFAULT_CONNECTION_CONFIG_DEFAULT;
 unsigned int TestMode_st                  = 0;
+unsigned int TestSendRecvSelector_st      = 0;
 unsigned int TestErrorCountSelector_st    = 0;
 unsigned int TestErrorCount_st            = 0;
 unsigned long long TestPacketCountTx_st   = 0;

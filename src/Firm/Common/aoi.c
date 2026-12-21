@@ -629,16 +629,16 @@ int aoiSetPatternMain (int index)
 	if (index == 0)		// 撮像画像
 	{
 		// FFC設定
-		if ((status = ffcSetMode (1, 1)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
+		//@@@1if ((status = ffcSetMode (1, 1)) != AVAL_STATUS_SUCCESS)
+			//@@@1goto _DONE;
 
 		// ROI Test Pattern Disable
 		if ((status = aoiSetPattern (0)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 
 		// Sensor Test Pattern Disable
-		if ((status = sensorTpSetMode (0)) != AVAL_STATUS_SUCCESS)
-			goto _DONE;
+		//@@@1if ((status = sensorTpSetMode (0)) != AVAL_STATUS_SUCCESS)
+			//@@@1goto _DONE;
 	}
 	else if ((index >= (AOI_TP_MIN_AREA+1)) && (index <= AOI_TP_MAX_AREA))
 	{

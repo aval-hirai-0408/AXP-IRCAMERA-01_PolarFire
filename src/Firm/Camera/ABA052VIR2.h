@@ -32,7 +32,7 @@
 //----------------------------------------------------------------------------------
 #define MODE_PELTIER						// Peltier Mode
 #define MODE_PELTIER_VOLT_CURRENT			// Peltier Voltage Current Mode
-#define MODE_PELTIER_CTRL					// Peltier Control
+//#define MODE_PELTIER_CTRL					// Peltier Control
 #define MODE_TEMP							// Temp Mode
 #define MODE_TEMP_ABNORMAL_CHECK			// Temp Abnormal Check
 #define MODE_FFC_BIT_CALC					// FFC Bit Calc Mode
@@ -715,18 +715,18 @@
 #define PELTIER_CONTROL_CHECK_INTERVAL		(5000)		// 5s
 
 // FPGA温度異常上限(外部電源)
-//@@@1#define TEMP_ABNORMAL_FPGA_UPPER_EXT		(95)
-#define TEMP_ABNORMAL_FPGA_UPPER_EXT		(85)
+#define TEMP_ABNORMAL_FPGA_UPPER_EXT		(95)
 
 // FPGA温度異常下限(外部電源)
-//@@@1#define TEMP_ABNORMAL_FPGA_LOWER_EXT		(90)
-#define TEMP_ABNORMAL_FPGA_LOWER_EXT		(80)
+#define TEMP_ABNORMAL_FPGA_LOWER_EXT		(90)
 
 // FPGA温度異常上限(PO)
-#define TEMP_ABNORMAL_FPGA_UPPER_PO			(70)
+//@@1#define TEMP_ABNORMAL_FPGA_UPPER_PO			(70)
+#define TEMP_ABNORMAL_FPGA_UPPER_PO			(95)
 
 // FPGA温度異常下限(PO)
-#define TEMP_ABNORMAL_FPGA_LOWER_PO			(65)
+//@@@1#define TEMP_ABNORMAL_FPGA_LOWER_PO			(65)
+#define TEMP_ABNORMAL_FPGA_LOWER_PO			(90)
 
 // Pertier Power Level
 #define PELTIER_POWER_LEVEL_MIN				(PELTIER_POWER_LEVEL_LOW)
@@ -867,7 +867,7 @@
 #define USER_SELECTOR_DEFAULT				(3)
 
 // ROI Width
-#define DEFAULT_ROI_WIDTH0					(0x00000a00)	// Offset=0  / Size=2560
+#define DEFAULT_ROI_WIDTH0					(0x00100a00)	// Offset=0  / Size=2560
 //#define DEFAULT_ROI_WIDTH0				(0x00000a20)	// Offset=0  / Size=2592	//@@@1
 
 // ROI Height

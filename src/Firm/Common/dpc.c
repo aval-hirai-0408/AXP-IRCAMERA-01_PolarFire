@@ -3018,17 +3018,13 @@ int dpcGridMain (int x, int y, int mode)
 #endif
 
 	// Width Max
-	//@@@1if ((status = roiGetAreaWidthMax (&width)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
+	if ((status = roiGetAreaWidthMax (&width)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 
-	width = sensorWidth();
-	
 	// Height Max
-	//@@@1if ((status = roiGetAreaHeightMax (&height)) != AVAL_STATUS_SUCCESS)
-		//@@@1goto _DONE;
+	if ((status = roiGetAreaHeightMax (&height)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
 	
-	height = sensorHeight();
-
 
 	// Check x Parameter
 	if ((x < 0) || (x >= width))
@@ -3864,7 +3860,6 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	if ((status = roiGetAreaFlag (&areaMode)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
-#if 1	//@@@1
 	// Width
 	if (areaMode == ROI_AREA_MODE_DEFAULT_SIZE)
 		width = WidthMax();
@@ -3884,28 +3879,8 @@ int dpcGetMapInfo (unsigned char *pAdrs, int *pCount)
 	offsetX = IMG_WIDTH_OFFSET;
 
 	// OffsetY
-	offsetY = IMG_HEIGHT_OFFSET;
-#else	//@@@1
-	
-	// Width
-	width = sensorWidth();
-
-	// Height
-	height = sensorHeight();
-
-	// Width Max
-	widthMax = sensorWidth();
-
-	// Height Max
-	heightMax = sensorHeight();
-
-	// OffsetX
-	offsetX = 0;
-
-	// OffsetY
+	//@@@1offsetY = IMG_HEIGHT_OFFSET;
 	offsetY = 0;
-	
-#endif //@@@1
 
 	// Get Flip
 #if !defined (MODE_SENSOR_XFLIP)

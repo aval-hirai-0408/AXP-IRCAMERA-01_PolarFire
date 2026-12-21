@@ -218,7 +218,7 @@ int cxpInitialize2 (void)
 //@@@1
 	DEBUG_PRINT_FORCE("ConnectionConfigDefault_st = 0x%x\n", ConnectionConfigDefault_st);
 //@@@1
-	
+
 	// Connection Configは上記で3Gbpsに設定
 	ConnectionConfig_st &= ~0xffff;
 	ConnectionConfig_st |= CXP_RATE_3_125GBPS;
@@ -739,6 +739,10 @@ int cxpProcs (int port)
 		//------------------------------------------------------------
 		if ((gCxpAckDoneFlag == 0) && (gCxpWaitAck == 0))
 		{
+//@@@1
+			if (cxpPaket.adrs == Diagnostic)
+				DEBUG_PRINT_FORCE("Ack\n");
+//@@@1
 			// status設定
 			cxpPaket.status = status;
 
@@ -1343,6 +1347,14 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 
 			break;
 
+
+		//------------------------------------------------------------
+		// TestSendRecvSelector取得
+		//------------------------------------------------------------
+		case TestSendRecvSelector:
+			TestSendRecvSelector_st = *pDataRecv;
+			break;
+
 		//------------------------------------------------------------
 		// 10.3.36 TestErrorCountSelector設定
 		// このレジスタは、必要なテスト カウント [TestErrorCountSelector] レジスタを選択します。
@@ -1786,6 +1798,11 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 	unsigned int data1, data2;
 	unsigned int ix;
 	unsigned int amari;
+
+//@@@1
+if (pCxpSt->adrs == Diagnostic)
+	DEBUG_PRINT_FORCE("Get Adrs = 0x%x, Flag = %d\n", pCxpSt->adrs, gCxpIntProcsFlag);
+//@@@1
 
 	#if 0
 	if ((gDipsw == 3) || (IN32 (FIRM_DATA_UART_CONSOLE_MODE_ADRS) == 1))
@@ -2274,6 +2291,13 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 			break;
 
 		//------------------------------------------------------------
+		// TestSendRecvSelector取得
+		//------------------------------------------------------------
+		case TestSendRecvSelector:
+			*pData = TestSendRecvSelector_st;
+			break;
+
+		//------------------------------------------------------------
 		// TestErrorCountSelector取得
 		//------------------------------------------------------------
 		case TestErrorCountSelector:
@@ -2299,7 +2323,7 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 		case TestPacketCountTx+0x04:
 		
 			// Get Test Packet Rx Count
-			if ((status = cxpGetTestPacketRxCount (port, &TestPacketCountTx_st)) != AVAL_STATUS_SUCCESS)
+			if ((status = cxpGetTestPacketTxCount (port, &TestPacketCountTx_st)) != AVAL_STATUS_SUCCESS)
 				break;
 
 			pCxpSt->ackSize = 8;
@@ -2523,7 +2547,12 @@ int cxpGetUser (int port, CXP_PACKET_ST *pCxpSt)
 			}
 			break;
 	}
-	
+
+//@@@1
+	if (pCxpSt->adrs == Diagnostic)
+		DEBUG_PRINT_FORCE("Data = %d\n", *pData2);
+//@@@1
+
 	// Show XML
 	if ((adrs >= 0x61000000) && (adrs < 0x61800000))
 		goto _DONE;
@@ -4053,6 +4082,7 @@ _DONE:
 int cxpGetTestPacketRxCount (int port, unsigned long long *pData)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
 
 	// Check port Parameter
 	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
@@ -4072,7 +4102,8 @@ int cxpGetTestPacketRxCount (int port, unsigned long long *pData)
 	}
 
 	// Rx Count取得
-	*pData = IN64 ((FPGA_CXP_LSUC_RX_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	data32 = IN32 ((FPGA_CXP_LSUC_RX_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	*pData += data32;
 
 _DONE:
 	return (status);
@@ -4092,6 +4123,7 @@ _DONE:
 int cxpGetTestPacketTxCount (int port, unsigned long long *pData)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
 
 	// Check port Parameter
 	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
@@ -4110,8 +4142,9 @@ int cxpGetTestPacketTxCount (int port, unsigned long long *pData)
 		goto _DONE;
 	}
 
-	// Rx Count取得
-	*pData = IN64 ((FPGA_CXP_LSUC_TX_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	// Tx Count取得
+	data32 = IN32 ((FPGA_CXP_LSUC_TX_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	*pData += data32;
 
 _DONE:
 	return (status);
@@ -4131,6 +4164,7 @@ _DONE:
 int cxpGetTestPacketErrCount (int port, unsigned int *pData)
 {
 	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
 
 	// Check port Parameter
 	if ((port < CXP_PORT_MIN) || (port > CXP_PORT_MAX))
@@ -4149,8 +4183,9 @@ int cxpGetTestPacketErrCount (int port, unsigned int *pData)
 		goto _DONE;
 	}
 
-	// Rx Error Count取得
-	*pData = IN32 ((FPGA_CXP_LSUC_RX_ERR_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	// Error Count取得
+	data32 = IN32 ((FPGA_CXP_LSUC_RX_ERR_TEST_NUM_ADRS + FPGA_CXP_REGISTER_PORT_INTERVAL * port));
+	*pData += data32;
 
 _DONE:
 	return (status);
@@ -4494,9 +4529,9 @@ int cxpSetRecvCmd (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
-	
+
 	data32 = IN32 (FPGA_GPIO_LED_ADRS);
-	data32 &= CXP_LED_RECV_CMD;
+	data32 |= CXP_LED_RECV_CMD;
 	OUT32 (FPGA_GPIO_LED_ADRS, data32);
 
 	return (status);
@@ -4518,7 +4553,7 @@ int cxpSetAckCmd (void)
 	unsigned int data32;
 
 	data32 = IN32 (FPGA_GPIO_LED_ADRS);
-	data32 &= CXP_LED_ACK_CMD;
+	data32 |= CXP_LED_ACK_CMD;
 	OUT32 (FPGA_GPIO_LED_ADRS, data32);
 
 	return (status);
