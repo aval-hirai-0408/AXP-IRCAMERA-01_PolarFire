@@ -72,7 +72,7 @@ _DONE:
 int acquisitionInit2 (void)
 {
 	int status = AVAL_STATUS_SUCCESS;
-	unsigned int data32;
+	unsigned int adrs32, data32;
 #if defined (MODE_GIGE_10G)
 	unsigned int hIntervalClock;
 	double hTimeD;
@@ -141,6 +141,13 @@ _NEXT:
 	// デフォルトの露光時間を保存
 	data32 = IN32 (FIRM_DATA_EXPOSURE_TIME);
 	OUT32 (FIRM_DATA_EXPOSURE_DEFAULT, data32);
+
+
+	// Trigger Selector
+	adrs32 = 0;
+	data32 = 0;
+	cameraParamUserReadMem (CAMERA_SAVE_USER_NUM, CAMERA_SAVE_TRG_SELECTOR_ADRS, &adrs32, &data32);
+	OUT32 (adrs32, data32);
 
 #if defined (MODE_SENSOR_DRRS)
 _DONE:
@@ -555,6 +562,10 @@ int irSetFrameRate (double frameRate)
 	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+//@@@1
+	//usDelay (10000);
+//@@@1
+
 	// H Interval
 	if ((status = irvGetHIntervalClock (&hIntervalClock)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -695,6 +706,9 @@ int irSetFrameRate (double frameRate)
 		goto _DONE;
 #endif
 
+//@@@1
+	//usDelay (2000);
+//@@@1
 _DONE:
 	if (startMode != 0)
 		acquisitionStart ();
@@ -1137,7 +1151,7 @@ int lfAcquisitionTrgSelectCheck (int number)
 		case ACQUISITION_TRG_SELECT_ACQUISITION_START:
 		case ACQUISITION_TRG_SELECT_ACQUISITION_END:
 		case ACQUISITION_TRG_SELECT_ACQUISITION_ACTIVE:
-		case ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE:
+		case ACQUISITION_TRG_SELECT_FRAME_ACTIVE:
 			break;
 		default:
 			status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
@@ -2080,7 +2094,7 @@ int acquisitionSetTrgReserve (int mode)
 		goto _DONE;
 
 	// Check Selector
-	if (selector != ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)
+	if (selector != ACQUISITION_TRG_SELECT_FRAME_ACTIVE)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_NOT_IMPLEMENTED);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_NOT_SUPPORT);
@@ -2137,7 +2151,7 @@ int acquisitionGetTrgReserve (int *pMode)
 		goto _DONE;
 
 	// Check Selector
-	if (selector != ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)
+	if (selector != ACQUISITION_TRG_SELECT_FRAME_ACTIVE)
 	{
 		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_NOT_IMPLEMENTED);
 		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_NOT_SUPPORT);
@@ -2220,7 +2234,7 @@ int acquisitionGetFrameTrgMode (int *pMode)
 		goto _DONE;
 
 	// Trigger Selector設定
-	if ((status = acquisitionSetSelect (ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)) != AVAL_STATUS_SUCCESS)
+	if ((status = acquisitionSetSelect (ACQUISITION_TRG_SELECT_FRAME_ACTIVE)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// Trigger Selector設定
@@ -2679,7 +2693,7 @@ int rateGetSensorMax (double *pRate)
 		goto _DONE;
 
 	//@@@1
-	height += 8;
+	height += (IMG_HEIGHT_OFFSET*2);
 	//@@@1
 
 #if defined (MODE_FRAMERATE_HIGH_SPEED)

@@ -743,7 +743,7 @@ int tgSetSensorTrgCheck (void)
 		goto _DONE;
 
 	// Check Selector
-	if (selector != ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)
+	if (selector != ACQUISITION_TRG_SELECT_FRAME_ACTIVE)
 		goto _DONE;
 	
 	// Frameトリガモード取得

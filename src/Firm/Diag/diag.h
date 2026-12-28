@@ -52,20 +52,6 @@
 // Function Define
 //----------------------------------------------------------------------------------
 
-// diagDma.c
-int cmdDiagCameraTestPattern (void *str);
-int cmdDiagDma (void *str);
-int cmdDiagDmaHelp (void *str);
-int cmdDiagDmaMain (void *str);
-int cmdDiagDmaCmp (void *str);
-int cmdDiagDmaCmpHelp (void *str);
-int cmdDiagDmaCmpMain (void *str);
-int cmdDiagCamera (void *str);
-int cmdDiagEnableTP (void);
-int cmdDiagDisableTP (void);
-int cmdDiagEnableAoiTP (void);
-int cmdDiagDisableAoiTP (void);
-
 // diagMain.c
 int cmdDiagMain2 (void *str);
 int cmdDiagMain2Help (void *str);

@@ -364,7 +364,6 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
-
 #if defined(MODE_TEMP)
 	//------------------------------------------------------------
 	// Peltier Initialize
@@ -372,7 +371,6 @@ int hwInitialize2 (int mode)
 	if ((status = peltierInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-
 
 #if defined (MODE_PELTIER_CTRL)
 	//------------------------------------------------------------
@@ -397,20 +395,17 @@ int hwInitialize2 (int mode)
 			firmErrorAttention (status);
 	}
 
-
 	//------------------------------------------------------------
 	// Acquisition Control Initialize
 	//------------------------------------------------------------
 	if ((status = acquisitionInit ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-	
 
 	//------------------------------------------------------------
 	// AOI Initialize
 	//------------------------------------------------------------
 	if ((status = aoiInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-
 
 	//------------------------------------------------------------
 	// FFC初期化
@@ -419,7 +414,6 @@ int hwInitialize2 (int mode)
 	if ((status = ipuFfcInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-
 
 	//------------------------------------------------------------
 	// DPC初期化
@@ -492,13 +486,11 @@ int hwInitialize2 (int mode)
 		firmErrorAttention (status);
 #endif
 
-
 	//------------------------------------------------------------
 	// Sensor Initialize
 	//------------------------------------------------------------
 	if ((status = sensorInitialize2 ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-
 	
 	//------------------------------------------------------------
 	// Acquisition Control Initialize
@@ -506,13 +498,11 @@ int hwInitialize2 (int mode)
 	if ((status = acquisitionInit2 ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 
-
 	//------------------------------------------------------------
 	// ROI Initialize
 	//------------------------------------------------------------
 	if ((status = roiInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
-
 
 	//------------------------------------------------------------
 	// Digital Band Gain filter Initialize
@@ -521,7 +511,6 @@ int hwInitialize2 (int mode)
 	if ((status = bandGainFilterInitialize ()) != AVAL_STATUS_SUCCESS)
 		firmErrorAttention (status);
 #endif
-
 
 	//------------------------------------------------------------
 	// FrameRate High Speed Mode Initialize

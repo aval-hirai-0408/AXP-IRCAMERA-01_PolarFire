@@ -116,8 +116,6 @@ volatile u32 ExposureTime_Auto = 0;
 
 // --  Global Flash variables -------------
 volatile u32 Flash_UserSetSelector = 0;
-volatile u32 Flash_UserSetLoad = 0;
-volatile u32 Flash_UserSetSave = 0;
 volatile u32 Flash_UserSetDefault = 0;
 
 // --  Global Counter variables -------------
@@ -636,14 +634,14 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// Acquisition Mode取得
 		//----------------------------------------------------------------------------------
-		case AcquisitionMode:
+		case GENICAM_ACQUISITION_MODE_ADRS:
 			*status = acquisitionGetMode((int*)&value);
 			break;
 
 		//----------------------------------------------------------------------------------
 		// Acquisition Frame Count取得
 		//----------------------------------------------------------------------------------
-		case AcquisitionFrameCount:
+		case GENICAM_ACQUISITION_FRAME_COUNT_ADRS:
 			*status = acquisitionGetFrameCount ((unsigned int *)&value);
 			break;
 
@@ -753,7 +751,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		// ExposureMode取得
 		//----------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_EXPOSURE_MODE_ADRS:
+		case ExposureMode:
 			*status = acquisitionGetExposureMode ((int*) &value);
 			value = 0;
 			break;
@@ -1612,7 +1610,7 @@ u32 get_user_reg (u32 address, u16 *status)
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCoordinateX:
 
-			if( DefectivePixel_Modify == DefectivePixelModify_On)
+			if (DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_X;
 			else
 				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value, (int *)&value2nd);
@@ -1623,7 +1621,8 @@ u32 get_user_reg (u32 address, u16 *status)
 		// Defective Pixel Correction画素y座標取得
 		//----------------------------------------------------------------------------------
 		case DefectivePixelCoordinateY:
-			if( DefectivePixel_Modify == DefectivePixelModify_On)
+			
+			if (DefectivePixel_Modify == DefectivePixelModify_On)
 				value = DefectPixelCoordinate_Y;
 			else
 				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value2nd, (int *)&value);
@@ -2331,21 +2330,6 @@ u32 get_user_reg (u32 address, u16 *status)
 		case  GENICAM_DIGITAL_LINE_DNF_ADRS:
 			value = IN32 (GENICAM_DIGITAL_LINE_DNF_ADRS);
 			break;
-
-//@@@1
-		//----------------------------------------------------------------------------------
-		// GPIO de-buncer0 mask address取得
-		//----------------------------------------------------------------------------------
-		case FPGA_GPIO_DNF0_ADRS:
-
-			// Get Line Selector
-			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
-
-			// DNF取得
-			value = IN32 ((GENICAM_DIGITAL_LINE0_DNF_ADRS + (GENICAM_DIGITAL_LINE_INTERVAL * address2nd)));
-
-			break;
-//@@@1
 
 		//----------------------------------------------------------------------------------
 		// DNF High取得
@@ -4828,7 +4812,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Acquisition Mode設定
 		//--------------------------------------------------------------------------------
-		case AcquisitionMode:
+		case GENICAM_ACQUISITION_MODE_ADRS:
 			*status = acquisitionSetMode (value);
 			video_acq_mode = value;
 			break;
@@ -4836,7 +4820,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// Acquisition Frame Count設定
 		//--------------------------------------------------------------------------------
-		case AcquisitionFrameCount:
+		case GENICAM_ACQUISITION_FRAME_COUNT_ADRS:
 			*status = acquisitionSetFrameCount ((unsigned int )value);
 			break;
 
@@ -4913,7 +4897,7 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		//--------------------------------------------------------------------------------
 		// ExposureMode設定
 		//--------------------------------------------------------------------------------
-		case GENICAM_ACQUISITION_EXPOSURE_MODE_ADRS:
+		case ExposureMode:
 			*status = acquisitionSetExposureMode((unsigned int) value);
 			break;
 
@@ -5758,17 +5742,13 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// UserSetLoad設定
 		//--------------------------------------------------------------------------------
 		case UserSetLoad:
-			Flash_UserSetLoad = value;
-
-			//if ((*status = executeCommandUserSetLoad(Flash_UserSetSelector)) != AVAL_STATUS_SUCCESS)
-				//break;
 
 			// Cmd Initialze
 			if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 				break;
 
 			// Load
-			if ((*status = userSetLoad (value)) != AVAL_STATUS_SUCCESS)
+			if ((*status = userSetLoad (Flash_UserSetSelector)) != AVAL_STATUS_SUCCESS)
 			{
 				// Cmd Done
 				cmdExecuteDone ();
@@ -5814,8 +5794,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		case UserSetSave:
 			if (value > UserSet_Default)
 			{
-				Flash_UserSetSave = value;
-
 				#if defined (IF_GIGE)
 				#if defined (MODE_ACQUISITION_TRG_EXTEND)
 				if ((*status = gigeParamSaveRegister (Flash_UserSetSelector, CAMERA_SAVE_GIGE_ADRS, CAMERA_SAVE_GIGE_SIZE)) != AVAL_STATUS_SUCCESS)
@@ -5823,14 +5801,12 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 				#endif
 				#endif // #if defined (IF_GIGE)
 
-				//*status = executeCommandUserSetSave(Flash_UserSetSelector);
-				
 				// Cmd Initialze
 				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 					break;
 
 				// UserSet Save
-				*status = userSetSave (value);
+				*status = userSetSave (Flash_UserSetSelector);
 				
 				// Cmd Done
 				cmdExecuteDone ();
@@ -5845,21 +5821,19 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		// UserSetFactory設定
 		//--------------------------------------------------------------------------------
 		case UserSetFactory:
-			if (value > UserSet_Default)
+			if (Flash_UserSetSelector > UserSet_Default)
 			{
 				#if defined (MODE_ACQUISITION_TRG_EXTEND)
  				if ((*status = gigeParamDefault ()) != AVAL_STATUS_SUCCESS)
  					break;
 				#endif
-				
-				//*status = executeCommandUserSetFactory(Flash_UserSetSelector);
-				
+
 				// Cmd Initialze
 				if ((*status = cmdExecuteInit ())!= AVAL_STATUS_SUCCESS)
 					break;
 
 				// UserSet Default
-				*status = userSetDefault (value);
+				*status = userSetDefault (Flash_UserSetSelector);
 				
 				// Cmd Done
 				cmdExecuteDone ();
@@ -5882,8 +5856,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
  				break;
 			#endif
 		
-			//executeCommandUserSetDefault(Flash_UserSetDefault);
-
 			// Cmd Initialze
 			if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 				break;
@@ -6134,20 +6106,27 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		case DefectivePixelCoordinateX:
 			if (DefectivePixel_Modify == DefectivePixelModify_On)
 			{
+				// Cmd Initialze
+				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
+					break;
+
 				DefectPixelCoordinate_X = value;
+
+				// Cmd Done
+				cmdExecuteDone ();
 			}
 			else
 			{
 				// Cmd Initialze
 				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 					break;
+
 				// DPC Get Grid
 				*status = dpcGetMapInfoIndex2 (DefectPixel_Index, (int *)&value, (int *)&value2nd);
 				
 				// Cmd Done
 				cmdExecuteDone ();
 			}
-
 			break;
 
 		//--------------------------------------------------------------------------------
@@ -6156,12 +6135,17 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		case DefectivePixelCoordinateY:
 			if (DefectivePixel_Modify == DefectivePixelModify_On)
 			{
+				// Cmd Initialze
+				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
+					break;
+
 				DefectPixelCoordinate_Y = value;
+
+				// Cmd Done
+				cmdExecuteDone ();
 			}
 			else
 			{
-				//*status = executeCommandDPCEdit(DefectPixel_Index,FIRM_CMD_DPC_GET_GRID,(u32*)&value2nd,(u32*)&value);
-
 				// Cmd Initialze
 				if ((*status = cmdExecuteInit ()) != AVAL_STATUS_SUCCESS)
 					break;
@@ -7071,22 +7055,6 @@ void set_user_reg(u32 address, u32 value, u16 *status)
 		case  GENICAM_DIGITAL_LINE_DNF_ADRS:
 				OUT32 (GENICAM_DIGITAL_LINE_DNF_ADRS, value);
 				break;
-
-//@@@1
-		//--------------------------------------------------------------------------------
-		// GPIO de-bouncer0設定
-		//--------------------------------------------------------------------------------
-		case FPGA_GPIO_DNF0_ADRS:
-
-			// Get Line Selector
-			address2nd = IN32 (GENICAM_DIGITAL_LINE_SELECT_ADRS);
-
-			// DNF取得
-			OUT32 ((GENICAM_DIGITAL_LINE0_DNF_ADRS + (GENICAM_DIGITAL_LINE_INTERVAL * address2nd)), value);
-
-			break;
-//@@@1
-
 
 		//----------------------------------------------------------------------------------
 		// DNF High設定
@@ -9460,8 +9428,6 @@ void user_init(u32* status)
 
 	// --  Global Flash variables -------------
 	Flash_UserSetSelector = CAMERA_SAVE_USER_NUM;
-	Flash_UserSetLoad = 0;
-	Flash_UserSetSave = 0;
 	Flash_UserSetDefault = CAMERA_SAVE_USER_NUM;
 
 #if defined (MODE_GENICAM_COUNTER)

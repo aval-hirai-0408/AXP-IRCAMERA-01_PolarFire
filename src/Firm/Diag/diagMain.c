@@ -291,7 +291,10 @@ MORE:
 	if (loop == 0xffffffff)
 		goto MORE;
 
-	_DONE:
+_DONE:
+
+	OUT32 (BOARD_STATUS_AGING_ADRS, status);
+	
 	if (status != AVAL_STATUS_SUCCESS)
 		ledSystemErrorState();
 	else

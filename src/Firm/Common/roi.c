@@ -1019,12 +1019,8 @@ int aoiSetHeight (int size)
 		goto _DONE;
 
 #if defined (MODE_FFC)
-	// Width Max
-	if ((status = roiGetAreaWidthMax (&wMax)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
 	// 0.99999は桁上げ
-	ffcSize = (unsigned int)((double)(((double)wMax * (double)FFC_OFFSET_GAIN_UNIT_SIZE)/512.0) + 0.99999);
+	ffcSize = (unsigned int)((double)(((double)IMG_WIDTH * (double)FFC_OFFSET_GAIN_UNIT_SIZE)/512.0) + 0.99999);
 	ffcSize *= 512;
 	ffcSize *= size;
 	
@@ -1037,18 +1033,18 @@ int aoiSetHeight (int size)
 	OUT32 (FPGA_DPC_DMA_SIZE_ADRS, (totalSize * DPC_WIDTH_DATA_ALIGH));
 #endif
 
-	// Sensor Effective Margine @@@1
+	// Sensor Effective Margine
 	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS);
 	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_MASK<<FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_SHIFT);
 	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS, data32);
 
+#if 0//@@@1
 	// Sensor Height
 	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS);
 	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
 	data32 |= (size << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
 	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS, data32);
-
-	//@@@3
+#endif //@@@1
 
 #if defined (MODE_FRAMERATE_HIGH_SPEED)
 	if (hsMode == MODE_ENABLE)
@@ -1404,6 +1400,8 @@ int roiSetHeightMain (int offset, int size)
 	int rateMode;
 	int trgMode, rsvMode;
 	double frameMax, frameRate;
+	unsigned int data32;
+	int firstOffset = -1;
 	int drrsMode = MODE_DISABLE;
 #if defined (MODE_SENSOR_DRRS)
 	int totalHeightSave = -1;
@@ -1552,6 +1550,10 @@ _NEXT:
 			// Sensor Height設定
 			if ((status = sensorRoiSetHeight (i, rYOffset, rYSize, rValid)) != AVAL_STATUS_SUCCESS)
 				goto _DONE;
+			
+			// 最初に尊くしたオフセットを取得
+			if (firstOffset == -1)
+				firstOffset = rYOffset;
 		}
 		else
 		{
@@ -1595,6 +1597,22 @@ _NEXT:
 	if ((status = fpgaRoiGetSensorHeightTotalSize (&totalHeight)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	// Sensor Image Separator Height
+	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS);
+	data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
+	data32 |= ((totalHeight & FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK) << FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT);
+	OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS, data32);
+
+	// Sensor Image Separator OffsetY
+	if (firstOffset != -1)
+	{
+		// Sensor Image Separator Offset
+		data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_OFFSET_ADRS);
+		data32 &= ~(FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_MASK << FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_SHIFT);
+		data32 |= (((firstOffset + IMG_HEIGHT_OFFSET) & FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_MASK) << FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_SHIFT);
+		OUT32 (FPGA_SENSOR_IMAGE_SEPARATOR_OFFSET_ADRS, data32);
+	}
+	
 #if defined (MODE_SENSOR_DRRS)
 	if (drrsMode == MODE_ENABLE)
 	{
@@ -3509,6 +3527,7 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 	int status = AVAL_STATUS_SUCCESS;
 	int offsetX = 0;
 	int offsetY = 0;
+	int separatorOffsetY = 0;
 	int dstOffsetX = 0;
 	int dstOffsetY = 0;
 	int widthMax = 0;
@@ -3519,29 +3538,32 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 
 	//width 最大値
 	widthMax = WidthMax();
-	//@@@4widthMax = sensorWidth();
 
 	//height 最大値
 	heightMax = HeightMax();
-	//@@@4heightMax = sensorHeight();
 
 	// offsetx取得
-	if((status = aoiGetWidthOffset(&offsetX)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetWidthOffset (&offsetX)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// offsety取得
-	if((status = aoiGetHeightOffset(&offsetY)) != AVAL_STATUS_SUCCESS)
+	if ((status = aoiGetHeightOffset (&offsetY)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+	
+	// sensor Image Separator offsety取得
+	if ((status = roiGetSensorImageSeparatorOffsetY (&separatorOffsetY)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	
 
 	if(mode == TRANS_MODE_ADD)
 	{
 		dstOffsetX = srcX + offsetX;
-		dstOffsetY = srcY + offsetY;
+		dstOffsetY = srcY + offsetY + separatorOffsetY;
 	}
 	else
 	{
 		dstOffsetX = srcX - offsetX;
-		dstOffsetY = srcY - offsetY;
+		dstOffsetY = srcY - offsetY - separatorOffsetY;
 	}
 
 	if ((dstOffsetX < 0) || (dstOffsetX > widthMax))
@@ -3553,6 +3575,37 @@ int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode)
 	*dstX = dstOffsetX;
 	*dstY = dstOffsetY;
 
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+// POI Get Image Separator Offset Y
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		pOffset				:オフセットを格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	:正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int roiGetSensorImageSeparatorOffsetY (int *pOffset)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	unsigned int data32;
+
+	// Check pOffset Parameter
+	if (pOffset == NULL)
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_CAMERA, AVAL_STATUS_INVALID_PARAMETER);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, "ROI Sensor Separator OffsetY Get NULL Parameter Error.\n");
+		goto _DONE;
+	}
+
+	// Sensor Image Separator Offset
+	data32 = IN32 (FPGA_SENSOR_IMAGE_SEPARATOR_OFFSET_ADRS);
+	 *pOffset = (data32 >> FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_SHIFT) & FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_MASK;
+	
 _DONE:
 	return (status);
 }

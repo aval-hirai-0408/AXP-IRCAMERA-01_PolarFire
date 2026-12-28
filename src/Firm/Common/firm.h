@@ -2478,6 +2478,7 @@ int roiGetAreaFlag (int *pMode);
 int roiGetNoSelfValidCount (int selector, int *pCount);
 int roiCheckMultiMode (int *pMode);
 int roiCoordinateTrans (int srcX, int srcY, int *dstX, int *dstY, int mode);
+int roiGetSensorImageSeparatorOffsetY (int *pOffset);
 
 // roiFpgaCamera.c
 int fpgaRoiSetCameraWidth (int selector, int offset, int size, int valid);
@@ -2545,6 +2546,7 @@ int sensorGetGainX (float *pGain);
 int sensorSetXFlip (int mode);
 int sensorTpSetMode (int mode);
 int sensorTpGetMode (int *pMode);
+int sensorSetTpCtossMain (int mode, int pos, int data);
 int sensorBitSetHide (int bit);
 int sensorSetHvGen (int mode);
 int sensorGetHvGen (int *pMode);

@@ -104,6 +104,8 @@ int cmdAoiTpInc (void *str);
 int cmdAoiTpIncHelp (void *str);
 int cmdAoiTpPosition (void *str);
 int cmdAoiTpPositionHelp (void *str);
+int cmdAoiTpCross (void *str);
+int cmdAoiTpCrossHelp (void *str);
 int cmdAoiXflip (void *str);
 int cmdAoiXflipHelp (void *str);
 int cmdAoiYflip (void *str);

@@ -66,8 +66,6 @@ extern unsigned int DeviceIndicatorMode_Selecotr;
 
 // --  Global Flash variables -------------
 extern unsigned int Flash_UserSetSelector;
-extern unsigned int Flash_UserSetLoad;
-extern unsigned int Flash_UserSetSave;
 extern unsigned int Flash_UserSetDefault;
 
 // --  Global Counter variables -------------
@@ -222,8 +220,6 @@ int cxpUserInit (void)
 	// User Selector
 	//------------------------------------------------------------
 	Flash_UserSetSelector = CAMERA_SAVE_USER_NUM;
-	Flash_UserSetLoad = 0;
-	Flash_UserSetSave = 0;
 	Flash_UserSetDefault = CAMERA_SAVE_USER_NUM;
 
 

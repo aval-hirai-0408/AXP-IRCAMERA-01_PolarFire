@@ -268,7 +268,7 @@ int cmdAcquisitionStatusAll (void *str)
 				case ACQUISITION_TRG_SELECT_ACQUISITION_START:
 				case ACQUISITION_TRG_SELECT_ACQUISITION_END:
 				case ACQUISITION_TRG_SELECT_ACQUISITION_ACTIVE:
-				case ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE:
+				case ACQUISITION_TRG_SELECT_FRAME_ACTIVE:
 					break;
 				default:
 					continue;
@@ -287,7 +287,7 @@ int cmdAcquisitionStatusAll (void *str)
 				DEBUG_PRINT_FORCE (": Acquisition End\n");
 			else if (select == ACQUISITION_TRG_SELECT_ACQUISITION_ACTIVE)
 				DEBUG_PRINT_FORCE (": Acquisition Active\n");
-			else if (select == ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)
+			else if (select == ACQUISITION_TRG_SELECT_FRAME_ACTIVE)
 				DEBUG_PRINT_FORCE (": Exposure Active\n");
 			else
 				DEBUG_PRINT_FORCE ("\n");
@@ -1109,7 +1109,7 @@ int cmdAcquisitionTrgSelectHelp (void *str)
 	DEBUG_PRINT_FORCE ("  %2d : Acquisition Start\n", ACQUISITION_TRG_SELECT_ACQUISITION_START);
 	DEBUG_PRINT_FORCE ("  %2d : Acquisition End\n", ACQUISITION_TRG_SELECT_ACQUISITION_END);
 	DEBUG_PRINT_FORCE ("  %2d : Acquisition Active\n", ACQUISITION_TRG_SELECT_ACQUISITION_ACTIVE);
-	DEBUG_PRINT_FORCE ("  %2d : Exposure Active\n", ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE);
+	DEBUG_PRINT_FORCE ("  %2d : Exposure Active\n", ACQUISITION_TRG_SELECT_FRAME_ACTIVE);
 	DEBUG_PRINT_FORCE ("\n");
 
 	return (AVAL_STATUS_SUCCESS);

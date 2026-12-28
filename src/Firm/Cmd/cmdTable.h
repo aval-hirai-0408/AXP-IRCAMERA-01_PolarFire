@@ -144,6 +144,8 @@ CMD_TBL mainCmdTbl [] =
 	{ (char *)"tpmode",						(CMDFUNC)cmdAoiTpMode,					(CMDFUNC)cmdAoiTpModeHelp, 						OPT_NONE},
 	{ (char *)"tpinc",			 			(CMDFUNC)cmdAoiTpInc,					(CMDFUNC)cmdAoiTpIncHelp, 						OPT_NONE},
 	{ (char *)"tpposition",					(CMDFUNC)cmdAoiTpPosition,				(CMDFUNC)cmdAoiTpPositionHelp, 					OPT_NONE},
+	{ (char *)"tpcross",					(CMDFUNC)cmdAoiTpCross,					(CMDFUNC)cmdAoiTpCrossHelp, 					OPT_NONE},
+
 
 //============================================================================================================================================
 // FFC
@@ -581,7 +583,6 @@ CMD_TBL mainCmdTbl [] =
 
 	{ (char *)"diagddr",					(CMDFUNC)cmdDiagDdr,					(CMDFUNC)cmdDiagDdrHelp, 						OPT_NONE},
 	{ (char *)"diagqspi",					(CMDFUNC)cmdDiagQspi,					(CMDFUNC)cmdDiagQspiHelp, 						OPT_NONE},
-	{ (char *)"diagdma",					(CMDFUNC)cmdDiagDma,					(CMDFUNC)cmdDiagDmaHelp},
 	{ (char *)"diagsensortemp",				(CMDFUNC)cmdDiagSensorTemp,				(CMDFUNC)cmdDiagSensorTempHelp, 				OPT_NONE},
 	{ (char *)"diagcasetemp",				(CMDFUNC)cmdDiagCaseTemp,				(CMDFUNC)cmdDiagCaseTempHelp, 					OPT_NONE},
 	{ (char *)"diagfpgatemp",				(CMDFUNC)cmdDiagFpgaTemp,				(CMDFUNC)cmdDiagFpgaTempHelp, 					OPT_NONE},

@@ -25,9 +25,9 @@
 #define GENICAM_ADRS												(0x6D000000)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Generic
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_GENERIC_ADRS											(FPGA_BASE_ADRS_COMMON+0x0000)
 
 #define FPGA_INT_ENABLE_ADRS										(FPGA_GENERIC_ADRS+0x00)
@@ -78,9 +78,9 @@
 	#define FPGA_VOLT_FRACTIONAL_POINT								(1<<3)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Sensor Image
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_SENSOR_IMAGE_ADRS										(FPGA_BASE_ADRS_SENSOR+0x0000)
 
 #define FPGA_SENSOR_IMG_CTRL_ADRS									(FPGA_SENSOR_IMAGE_ADRS+0x00)
@@ -107,9 +107,9 @@
 #define FPGA_SENSOR_SERDES_STATUS_RIGHT_WINDOW1_ADRS				(FPGA_SENSOR_IMAGE_ADRS+0x044)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Sensor Other
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_SENSOR_OTHER_ADRS										(FPGA_BASE_ADRS_SENSOR+0x1000)
 
 #define FPGA_SENSOR_INIT_SEQUENCE_ADRS								(FPGA_SENSOR_OTHER_ADRS+0x00)
@@ -177,15 +177,19 @@
 #define FPGA_SENSOR_PELTIER_STATUS_ADRS								(FPGA_SENSOR_OTHER_ADRS+0x64)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Sensor Separator
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_SENSOR_IMAGE_SEPARATOR_ADRS							(FPGA_BASE_ADRS_SENSOR+0x3000)
 #define FPGA_SENSOR_IMAGE_SEPARATOR_VERSION_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x00)
 #define FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_HEIGHT_ADRS				(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x04)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_WIDTH_MASK					(0xffff)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_MASK					(0xffff)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_HEIGHT_SHIFT				(16)
+#define FPGA_SENSOR_IMAGE_SEPARATOR_OFFSET_ADRS						(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x08)
+	#define FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_MASK				(0xffff)
+	#define FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETY_SHIFT				(16)
+	#define FPGA_SENSOR_IMAGE_SEPARATOR_OFFSETX_MASK				(0xffff)
 #define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_ADRS					(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x10)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_MASK		(0xff)
 	#define FPGA_SENSOR_IMAGE_SEPARATOR_VERTICAL_EFFECTIVE_SHIFT	(8)
@@ -197,9 +201,9 @@
 #define FPGA_SENSOR_IMAGE_SEPARATOR_OPTICAL_BLACK_ADRS				(FPGA_SENSOR_IMAGE_SEPARATOR_ADRS+0x1C)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Peltier
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_PELTIER_ADRS											(FPGA_BASE_ADRS_SENSOR + 0x2000)
 
 #define FPGA_PELTIER_CTRL_ADRS										(FPGA_PELTIER_ADRS + 0x00)
@@ -317,9 +321,9 @@
 	#define FPGA_PELTIER_I2C_CTRL_ENABLE_STATUS_BIT					(1<<1)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // GPIO
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_GPIO_ADRS												(FPGA_BASE_ADRS_COMMON + 0x3000)
  #define FPGA_GPIO_INT_ENABLE_ADRS									(FPGA_GPIO_ADRS + 0x00)
 	#define FPGA_GPIO_INT_CASE_HIGH_BIT								(1<<1)
@@ -412,14 +416,9 @@
 	 #define FPGA_GPIO_VOLT_MASK									(0x7fff)
 
 
-//@@@1暫定
- #define FPGA_GPIO_DNF0_ADRS										(FPGA_GPIO_ADRS+0x08)
- //@@@1暫定
- 
-
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // ROI
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_ROI_ADRS												(FPGA_BASE_ADRS_IPU+0x1000)
 
 #define FPGA_ROI_CAMERA_X_ADRS										(FPGA_ROI_ADRS+0x10)
@@ -493,9 +492,9 @@
 #define PIXEL_14_MASK												(0x3fff)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // FFC
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_FFC_ADRS												(FPGA_BASE_ADRS_IPU+0x2000)
 
 #define FPGA_FFC_CTRL_ADRS											(FPGA_FFC_ADRS+0x04)
@@ -515,9 +514,9 @@
 #define FPGA_FFC_GAIN_MASK											(0x3fff)	// 14Bit
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // DPC
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_DPC_ADRS												(FPGA_BASE_ADRS_IPU+0x3000)
 
 #define FPGA_DPC_CTRL_ADRS											(FPGA_DPC_ADRS+0x04)
@@ -526,9 +525,9 @@
 #define FPGA_DPC_DMA_SIZE_ADRS										(FPGA_DPC_ADRS+0x0C)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // LUT
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_LUT_ADRS												(FPGA_BASE_ADRS_IPU+0x10000)
 
  #define FPGA_LUT_CTRL_ADRS											(FPGA_LUT_ADRS+0x04)
@@ -572,9 +571,9 @@
 #define THRESHOLD_SIZE_MIN											(0)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Digital Offset Gain
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_DOG_ADRS												(FPGA_BASE_ADRS_IPU+0x4000)
 
  #define FPGA_DOG_GAIN_ADRS											(FPGA_DOG_ADRS+0x10)
@@ -600,9 +599,9 @@
 	#define DOG_OFFSET2_8BIT_MIN									(-255)
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // Binning
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_BINNING_ADRS											(FPGA_BASE_ADRS_IPU+0x6000)
 	#define FPGA_BINNING_CTRL_ADRS									(FPGA_BINNING_ADRS+0x00)
 	#define FPGA_Y_BINNING_MASK										(0x07)
@@ -638,9 +637,9 @@
 //@@@1まだ
 
 
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // CoaXPress IP Register
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define FPGA_CXP_IP_ADRS											(CORECXP_BASE_ADDR+0x0000)
 #define FPGA_CXP_REGISTER_PORT_INTERVAL								(0x40)
 #define CXP_REG_DATA_SIZE_MAX										(0x400)
@@ -675,9 +674,9 @@
 #define FPGA_CXP_S0_STREAM_EN_ADRS									(FPGA_CXP_IP_ADRS+0x54)
 
 
-//----------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // CoaXPress FPGA Register
-//----------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define CXP_REG_FPGA_ADRS											(CORECXP_BASE_ADDR+0x1000)
 
 #define CXP_REG_VERSION_ADRS										(CXP_REG_FPGA_ADRS+0x00)
@@ -715,9 +714,9 @@
 
 	#define FPGA_CXP_TOP_CTRL_RSTN_TIMEOUT							(5000)
 
-//----------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 // CoaXPress CRC Register
-//----------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------------
 #define CXP_REG_FPGA_CRC_ADRS										(CORECXP_BASE_ADDR + 0x3000)
 
 
@@ -794,8 +793,7 @@
 	#define ACQUISITION_TRG_SELECT_LINE_START						(9)
 	#define ACQUISITION_TRG_SELECT_EXPOSURE_START					(10)
 	#define ACQUISITION_TRG_SELECT_EXPOSURE_END						(11)
-	//@@@1#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE			(12)
-	#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE					(5)
+	#define ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE					(12)
 	#define ACQUISITION_TRG_SELECT_MIN								(ACQUISITION_TRG_SELECT_ACQUISITION_START)
 	#define ACQUISITION_TRG_SELECT_MAX								(ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)
 	#define ACQUISITION_TRG_SELECT_INVALID_MIN						(ACQUISITION_TRG_SELECT_FRAME_ACTIVE)

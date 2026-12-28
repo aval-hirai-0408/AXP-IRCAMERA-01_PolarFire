@@ -63,6 +63,9 @@ extern int gCxpIntProcsFlag;
 
 extern unsigned int gDipsw;
 
+//@@@1
+unsigned int gTagTagSave;
+//@@@1
 
 //**********************************************************************************
 //	CXP Initialize(受信関連レジスタのみ：ARM0から初期化)
@@ -719,6 +722,30 @@ int cxpProcs (int port)
 		}
 		#endif // #if defined (MODE_UPDATE_ALL_MULTI)
 
+//@@@1
+#if 1
+		//------------------------------------------------------------
+		// ConnectionConfigのAckだけ先に返信
+		//------------------------------------------------------------
+		if (cxpPaket.adrs == ConnectionConfig)
+		{
+			// Ack返信済Flag設定
+			gCxpAckDoneFlag = 1;
+			
+			// Wait AckFlag初期化
+			gCxpWaitAck = 0;
+
+			// Ack Dataサイズ
+			cxpPaket.ackSize = 0;
+
+			// status設定
+			cxpPaket.status = 0;
+
+			// Ack Packet設定
+			cxpSetAckPacket (port, &cxpPaket);
+		}
+#endif
+//@@@1
 		//------------------------------------------------------------
 		// Set User
 		//------------------------------------------------------------
@@ -739,10 +766,6 @@ int cxpProcs (int port)
 		//------------------------------------------------------------
 		if ((gCxpAckDoneFlag == 0) && (gCxpWaitAck == 0))
 		{
-//@@@1
-			if (cxpPaket.adrs == Diagnostic)
-				DEBUG_PRINT_FORCE("Ack\n");
-//@@@1
 			// status設定
 			cxpPaket.status = status;
 
@@ -755,6 +778,13 @@ int cxpProcs (int port)
 	//------------------------------------------------------------
 	else if (cxpPaket.cmd == 0)
 	{
+//@@@1
+#if 0
+		if (gTagTagSave == cxpPaket.tag;)
+		DEBUG_PRINT_FORCE("[R]Adrs = 0x%x\n", cxpPaket.adrs);
+#endif
+//@@@1
+
 		// パラメータ取得
 		status = cxpGetUser (port, &cxpPaket);
 
@@ -768,6 +798,10 @@ int cxpProcs (int port)
 		// CXPパケット作成
 		cxpSetAckPacket (port, &cxpPaket);
 	}
+	
+//@@@1
+	//gTagTagSave = cxpPaket.tag;
+//@@@1
 
 _DONE:
 	//------------------------------------------------------------
@@ -1269,10 +1303,7 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 			OUT32 (FPGA_CXP_S0_FLAG_SID_MZXSIZE_ADRS, data1);
 
 			StreamPacketSizeMax_st = *pDataRecv;
-		
-			//@@@1
 			StreamPacketSizeMaxSave_st = *pDataRecv;
-			//@@@1
 			break;
 
 		//------------------------------------------------------------
@@ -1642,6 +1673,7 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 					}
 				}
 				
+				// Wait AckFlag設定
 				gCxpWaitAck = 1;
 
 				// wait status設定
@@ -1705,8 +1737,7 @@ int cxpSetUser (int port, CXP_PACKET_ST *pCxpSt)
 				(adrs == FileOperationExecute))
 			{
 				// Cmd Initialze
-				//@@@1if (adrs == Diagnostic)
-					cmdExecuteInit ();
+				cmdExecuteInit ();
 				
 				// Ack返信Flag設定
 				gCxpAckDoneFlag = 1;
@@ -4530,9 +4561,11 @@ int cxpSetRecvCmd (void)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
 
+#if 0	//@@@1
 	data32 = IN32 (FPGA_GPIO_LED_ADRS);
 	data32 |= CXP_LED_RECV_CMD;
 	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+#endif	//@@@1
 
 	return (status);
 }
@@ -4552,9 +4585,11 @@ int cxpSetAckCmd (void)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
 
+#if 0	//@@@1
 	data32 = IN32 (FPGA_GPIO_LED_ADRS);
 	data32 |= CXP_LED_ACK_CMD;
 	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+#endif	//@@@1
 
 	return (status);
 }
@@ -4574,9 +4609,11 @@ int cxpSetBootEnd (void)
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
 
+#if 0	//@@@1
 	data32 = IN32 (FPGA_GPIO_LED_ADRS);
 	data32 &= CXP_LED_ACK_CMD;
 	OUT32 (FPGA_GPIO_LED_ADRS, data32);
+#endif	//@@@1
 
 	return (status);
 }
@@ -4850,7 +4887,7 @@ int cxpSetConnectionConfig (int port, unsigned int configData)
 
 	if ((status = acquisitionSetExposure (uiExp))!= AVAL_STATUS_SUCCESS)
 		goto _DONE;
-	
+
 _DONE:
 	return (status);
 }

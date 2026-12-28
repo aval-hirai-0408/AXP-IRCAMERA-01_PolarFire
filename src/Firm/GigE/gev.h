@@ -433,6 +433,7 @@ typedef struct
 // Group: AcquisitionControl
 //
 //====================================================================================
+#define ExposureMode											( 0xA028 ) // RW; 4 bytes
 #define LineDelay												( 0xA02C ) // RW; 4 bytes; video_gap_x;    Additional gap after each image line in pixels.
 #define FrameDelay												( 0xA030 ) // RW; 4 bytes; video_gap_y;
 #define AcquisitionFrameRate									( 0xA034 ) // RW; 4 bytes
@@ -442,8 +443,6 @@ typedef struct
 #define AcquisitionStart										( 0xA050 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define AcquisitionStop											( 0xA054 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define AcquisitionAbort										( 0xA058 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
-#define AcquisitionMode											( 0xA05C ) // RW; 4 bytes
-#define AcquisitionFrameCount									( 0xA060 ) // RW; 4 bytes
 
 #define AcquisitionPreset										( 0xB004 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));
 #define     AcquisitionPreset_Off								(  0 ) // RW; 4 bytes; frame rate = (float)VIDEO_CLK/((video_width+video_gap_x)*(video_height+video_gap_y));

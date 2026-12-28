@@ -2313,7 +2313,7 @@ int sensorStandByCancel (void)
 	// ExposureActiveトリガ無効
 	//------------------------------------------------------------
 	// セレクタ設定
-	if ((status = acquisitionSetSelect (ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE)) != AVAL_STATUS_SUCCESS)
+	if ((status = acquisitionSetSelect (ACQUISITION_TRG_SELECT_FRAME_ACTIVE)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	// トリガ有効/無効状態取得
@@ -2450,7 +2450,7 @@ _DONE:
 	// FrameActiveトリガ設定
 	if (trgModeFrameActive != 0)
 	{
-		acquisitionSetSelect (ACQUISITION_TRG_SELECT_EXPOSURE_ACTIVE);
+		acquisitionSetSelect (ACQUISITION_TRG_SELECT_FRAME_ACTIVE);
 		acquisitionSetTrgMode (trgModeFrameActive);
 	}
 
@@ -8654,6 +8654,7 @@ int sensorRegReadBase (unsigned char id, unsigned char adrs, unsigned char *pDat
 	int status = AVAL_STATUS_SUCCESS;
 	unsigned int data32;
 	int i;
+	unsigned int ddd;
 
 	// Check id Parameter
 	if ((id < 0) || (id > FPGA_SENSOR_REG_ID_MAX))
@@ -8688,6 +8689,14 @@ int sensorRegReadBase (unsigned char id, unsigned char adrs, unsigned char *pDat
 	// End Clear
 	OUT32 (FPGA_SENSOR_REG_CTRL_ADRS, FPGA_SENSOR_REG_CTRL_END_BIT);
 
+//@@@1
+#if 0
+	ddd = IN32 (FPGA_SENSOR_REG_CTRL_ADRS);
+	if (ddd & FPGA_SENSOR_REG_CTRL_END_BIT)
+		DEBUG_PRINT_FORCE("@@@ddd = 0x%x\n", ddd);
+#endif
+//@@@1
+	
 	// Start
 	data32 = FPGA_SENSOR_REG_CTRL_START_BIT;
 	if (acTmg != 0)
@@ -9299,6 +9308,91 @@ _DONE:
 
 
 //**********************************************************************************
+// X Posテストパターン設定
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		mode				：0=X/1=Y
+//		pos					：X方向座標位置
+//		data				：輝度値
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS	：正常終了
+//		上記以外				：異常終了
+//==================================================================================
+int sensorSetTpCtoss (int mode, int pos, int data)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int regHold, acTmg;
+	unsigned char id;
+	unsigned char data8;
+	unsigned int data32;
+	unsigned char adrs8;
+	int startMode = 0;
+
+	// Start Status
+	acquisitionGetStartFlag (&startMode);
+
+	// 取り込み停止
+	if ((status = acquisitionAbort ()) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// StandByモード移行
+	if ((status = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Set Test Pattern
+	if ((status = sensorTpSetMode (6)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// センサレジスタ設定
+	id = 7;			// ID
+	regHold = 0;	// レジスタホールドなし
+	acTmg = 0;		// 即時アクセス
+
+	// H Position設定
+	if (mode == 0)
+		adrs8 = SENSOR_REG_PG_HPOS_L_ADRS;
+	else
+		adrs8 = SENSOR_REG_PG_VPOS_L_ADRS;
+	
+	data32 = pos & SENSOR_REG_PG_HPOS_MASK;
+	data8 = pos & 0xff;
+	if ((status = sensorRegWriteByte (id, adrs8, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	adrs8++;
+	data8 = pos >> 8;
+	if ((status = sensorRegWriteByte (id, adrs8, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// H Data設定
+	if (mode == 0)
+		adrs8 = SENSOR_REG_PG_DATA1_L_ADRS;
+	else
+		adrs8 = SENSOR_REG_PG_DATA2_L_ADRS;
+
+	data32 = data & SENSOR_REG_PG_HPOS_MASK;
+	data8 = data & 0xff;
+	if ((status = sensorRegWriteByte (id, adrs8, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	adrs8++;
+	data8 = data >> 8;
+	if ((status = sensorRegWriteByte (id, adrs8, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// StandByモード解除
+	if ((status = sensorStandByCancel ()) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+_DONE:
+	if (startMode != 0)
+		acquisitionStart ();
+	
+	return (status);
+}
+
+
+//**********************************************************************************
 //	センサADレジスタ初期化
 //----------------------------------------------------------------------------------
 //	[ INPUT ]
@@ -9487,7 +9581,6 @@ int sensorGradationCompInitialize (void)
 	int shutterMode;
 #endif
 
-#if 0//@@@1
 	//--------------------------------------------------------------------------------
 	// Register Data Restore
 	//--------------------------------------------------------------------------------
@@ -9496,17 +9589,8 @@ int sensorGradationCompInitialize (void)
 		gSensorStatus = status;
 		goto _DONE;
 	}
-#endif//@@@1
 
-		//@@@1
-	OUT32 (FIRM_DATA_GRADATION_COMPRESS_POS_FIRST, GC_POS_FIRST_DEFAULT);
-	OUT32 (FIRM_DATA_GRADATION_COMPRESS_POS_SECOND, GC_POS_SECOND_DEFAULT);
-	OUT32 (FIRM_DATA_GRADATION_COMPRESS_GAIN_FIRST, GC_GAIN_FIRST_DEFAULT);
-	OUT32 (FIRM_DATA_GRADATION_COMPRESS_GAIN_SECOND, GC_GAIN_SECOND_DEFAULT);
-	OUT32 (FIRM_DATA_GRADATION_COMPRESS_MODE, GC_MODE_DEFAULT);
-	//@@@1
-
-	
+	#if 0
 	//--------------------------------------------------------------------------------
 	// Position
 	//--------------------------------------------------------------------------------
@@ -9523,6 +9607,19 @@ int sensorGradationCompInitialize (void)
 	second = IN32 (FIRM_DATA_GRADATION_COMPRESS_GAIN_SECOND);
 
 	if ((status = sensorGradationCompSetGainReg (first, second)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	#endif
+
+	//============================================================
+	// Gradiation Compress
+	//============================================================
+
+	// Gradiation Compress Position
+	if ((status = sensorGradationCompSetPositionReg (1, 8)) != AVAL_STATUS_SUCCESS)
+		goto _DONE;
+
+	// Gradiation Compress Gain
+	if ((status = sensorGradationCompSetGainReg (2, 2)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
 	//--------------------------------------------------------------------------------
@@ -9602,18 +9699,6 @@ int sensorGradationCompInitialize (void)
 		if ((status = sensorRegWriteByte (id, SENSOR_REG_BLACKLEVEL2_ADRS, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 			goto _DONE;
 	}
-
-	//============================================================
-	// Gradiation Compress
-	//============================================================
-
-	// Gradiation Compress Position
-	if ((status = sensorGradationCompSetPositionReg (1, 8)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
-
-	// Gradiation Compress Gain
-	if ((status = sensorGradationCompSetGainReg (2, 2)) != AVAL_STATUS_SUCCESS)
-		goto _DONE;
 
 _DONE:
 	return (status);
@@ -10275,6 +10360,7 @@ int sensorSet8BitConvert (int mode)
 	if ((status = sensorStandBy ()) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+#if 0
 	// Gradation Position設定
 	if ((status = sensorGradationCompSetPosition (1, 8)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -10282,6 +10368,7 @@ int sensorSet8BitConvert (int mode)
 	// Gradation Gain設定
 	if ((status = sensorGradationCompSetGain (2, 2)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
+#endif
 
 	// Gradation Mode設定
 	if ((status = sensorGradationCompSetMode (mode)) != AVAL_STATUS_SUCCESS)

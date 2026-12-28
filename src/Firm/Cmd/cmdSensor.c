@@ -1524,4 +1524,99 @@ int cmdSensorDrrsModeHelp (void *str)
 }
 #endif // #if defined (MODE_SENSOR_DRRS)
 
+
+//**********************************************************************************
+//	Test Pattern Cross
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdAoiTpCross (void *str)
+{
+	int status = AVAL_STATUS_SUCCESS;
+	int argc;
+	int mode, pos, data;
+
+	// Get Argument
+	argc = cmdCheckArg ((char *)str);
+
+	// Help?
+	if (argc == 2)
+	{
+		if (strcmp (gCmdArg[1], CMD_HELP_OPTION) == 0)
+		{
+			cmdAoiTpCrossHelp (NULL);
+			goto _DONE;
+		}
+	}
+
+	if (argc == 4)
+	{
+		// モード取得
+		if (sscanf (gCmdArg[1], "%d", &mode) != 1)
+		{
+			status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
+			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
+			goto _DONE;
+		}
+
+		// pos取得
+		if (sscanf (gCmdArg[2], "%d", &pos) != 1)
+		{
+			status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
+			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
+			goto _DONE;
+		}
+
+		// data取得
+		if (sscanf (gCmdArg[3], "%d", &data) != 1)
+		{
+			status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_PARAMETER);
+			cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_PARAM);
+			goto _DONE;
+		}
+
+		// Set Test Pattern Cross
+		if ((status = sensorSetTpCtoss (mode, pos, data)) != AVAL_STATUS_SUCCESS)
+			goto _DONE;
+	}
+	else
+	{
+		status = MAKE_ERROR_STATUS (AVAL_STATUS_SENSOR, AVAL_STATUS_INVALID_ARGUMENT);
+		cameraLogMsg (MSG_LEVEL_ERROR, __FILE__, __func__, __LINE__, status, CMD_ERROR_INVALID_ARG);
+		goto _DONE;
+	}
+
+_DONE:
+	return (status);
+}
+
+
+//**********************************************************************************
+//	Test Pattern Cross Help
+//----------------------------------------------------------------------------------
+//	[ INPUT ]
+//		str						：文字列を格納するポインタ
+//	[ OUTPUT ]
+//		AVAL_STATUS_SUCCESS		：正常終了
+//		上記以外					：異常終了
+//==================================================================================
+int cmdAoiTpCrossHelp (void *str)
+{
+	DEBUG_PRINT_FORCE ("\n");
+	DEBUG_PRINT_FORCE ("[Set]\n");
+	DEBUG_PRINT_FORCE ("  Function          : Test Pattern cross is set.\n");
+	DEBUG_PRINT_FORCE ("  Command           : tpcross [param0] [param1] [param2]\n");
+	DEBUG_PRINT_FORCE ("  Input Param0      : mode(0=x/1=y)\n");
+	DEBUG_PRINT_FORCE ("  Input Param1      : position\n");
+	DEBUG_PRINT_FORCE ("  Input Param0      : data\n");
+	DEBUG_PRINT_FORCE ("  Output Param      : none\n");
+
+	return (AVAL_STATUS_SUCCESS);
+}
+
+
 // eof

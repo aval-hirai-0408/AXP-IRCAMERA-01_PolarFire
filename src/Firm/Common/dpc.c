@@ -3634,6 +3634,7 @@ int dpcMapInfoShow (unsigned char *pAdrs)
 	GRID_XY *ptrGrid;
 	int count;
 	int x, y;
+	int offsetY;
 #if defined (MODE_DPC_GRID_UPDATE)
 	int dpcMapMode;
 #endif
@@ -3664,10 +3665,14 @@ int dpcMapInfoShow (unsigned char *pAdrs)
 	ptrGrid = dpcGetDefectionCountBuff;
 #endif
 
+	// Get Sensor Image Separator Offset Y
+	if ((status = roiGetSensorImageSeparatorOffsetY (&offsetY)) !=  AVAL_STATUS_SUCCESS)
+		goto _DONE;
+	
 	for (i=0; i<count; i++, ptrGrid++)
 	{
 		x = ptrGrid->x;
-		y = ptrGrid->y;
+		y = ptrGrid->y - offsetY;
 		DEBUG_PRINT_FORCE ("%3d :  ", i+1);
 		DEBUG_PRINT_FORCE ("x = %3d / ", x);
 		DEBUG_PRINT_FORCE ("y = %3d\n", y);

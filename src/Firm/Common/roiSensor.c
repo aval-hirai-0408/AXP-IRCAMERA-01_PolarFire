@@ -139,6 +139,10 @@ int sensorRoiSetWidth (int selector, int offset, int size, int valid)
 	if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+//@@@1
+//DEBUG_PRINT_FORCE ("Width : Selector=%d, offset=%d, size=%d, valid=%d\n", selector, offset, size, valid);
+//@@@1
+	
 	// 有効／無効設定
 	if ((status = sensorRoiSetValid (selector, SENSOR_REG_ROI_WIDTH_VALID, valid)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -378,6 +382,8 @@ int sensorRoiSetHeight (int selector, int offset, int size, int valid)
 	if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+	//DEBUG_PRINT_FORCE ("Height : Selector=%d, offset=%d, size=%d, valid=%d\n", selector, offset, size, valid);
+
 	// 有効／無効設定
 	if ((status = sensorRoiSetValid (selector, SENSOR_REG_ROI_HEIGHT_VALID, valid)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
@@ -454,7 +460,7 @@ int sensorRoiGetHeight (int selector, int *pOffset, int *pSize, int *pValid)
 	*pOffset = (int)(((dataH & SENSOR_REG_ROI_HEIGHT_START_UPPER_MASK) << 8) | (dataL & SENSOR_REG_ROI_HEIGHT_START_LOWER_MASK));
 
 	// センサ実サイズを考慮
-	//*pOffset -= IMG_WIDTH_OFFSET_SIZE;
+	*pOffset -= IMG_HEIGHT_OFFSET;
 
 	// Heightサイズ下位取得
 	adrs = SENSOR_REG_ROI_V1_WIDTH_ADRS1 + selector * SENSOR_REG_ROI_INTERVAL;
@@ -470,7 +476,7 @@ int sensorRoiGetHeight (int selector, int *pOffset, int *pSize, int *pValid)
 	*pSize = (int)(((dataH & SENSOR_REG_ROI_HEIGHT_SIZE_UPPER_MASK) << 8) | (dataL & SENSOR_REG_ROI_HEIGHT_SIZE_LOWER_MASK));
 
 	// センサ実サイズを考慮
-	//*pSize -= IMG_HEIGHT_OFFSET_SIZE;
+	//*pSize -= IMG_HEIGHT_OFFSET;
 
 	// 有効／無効取得
 	if ((status = sensorRoiGetValid (selector, SENSOR_REG_ROI_HEIGHT_VALID, pValid)) != AVAL_STATUS_SUCCESS)
@@ -541,11 +547,27 @@ int sensorRoiSetValid (int selector, int selectWH, int valid)
 	if ((status = sensorRegReadByte (id, adrs, &data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;
 
+//@@@1
+	#if 0
+	DEBUG_PRINT_FORCE("[R]data     = 0x%x\n", data);
+	DEBUG_PRINT_FORCE("   validReg = 0x%x\n", validReg);
+	DEBUG_PRINT_FORCE("   selectWH = 0x%x\n", selectWH);
+	DEBUG_PRINT_FORCE("   shift    = 0x%x\n", shift);
+	DEBUG_PRINT_FORCE("   Valid    = 0x%x\n", valid);
+	DEBUG_PRINT_FORCE("   selector = 0x%x\n", selector);
+	DEBUG_PRINT_FORCE("   adrs     = 0x%x\n", adrs);
+	#endif
+//@@@1
+
 	if (valid == 0)	// 無効
 		data &= ~validReg;
 	else			// 有効
 		data |=	validReg;
 
+//@@@1
+	//DEBUG_PRINT_FORCE("[W]@@@data = 0x%x\n", data);
+//@@@1
+	
 	// Write
 	if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
 		goto _DONE;

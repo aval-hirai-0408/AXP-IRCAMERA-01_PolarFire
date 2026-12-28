@@ -830,7 +830,7 @@
 #define FFC_DEFAULT_MODE					(0x7)
 #define DPC_DEFAULT_MODE					(0x01)
 #define FFC_CORMODE_DEFAULT					(1)
-#define FFC_DEFAULT_SIZE					(0xF00000)	// 2560x2048の時(pitch=ceil(Width×3/512)×512 x Height)
+#define FFC_DEFAULT_SIZE					(0x01000000)	// 2592x2048の時(pitch=ceil(Width×3/512)×512 x Height)
 
 #define DPC_DMA_SIZE_DEFAULT				(2056 * DPC_WIDTH_DATA_ALIGH)
 
@@ -868,11 +868,12 @@
 
 // ROI Width
 #define DEFAULT_ROI_WIDTH0					(0x00100a00)	// Offset=0  / Size=2560
-//#define DEFAULT_ROI_WIDTH0				(0x00000a20)	// Offset=0  / Size=2592	//@@@1
 
 // ROI Height
 #define DEFAULT_ROI_HEIGHT0					(0x00000800)
-//#define DEFAULT_ROI_HEIGHT0				(0x00000808)	//@@@1
+
+// Sensor Image Separator Offset
+#define DEFAULT_SEPARATOR_OFFSET			(0x00040000)	// YOffsetを4
 
 // Timing Generator
 #define DEFAULT_TG_TGSE						(SENSOR_TGSE)

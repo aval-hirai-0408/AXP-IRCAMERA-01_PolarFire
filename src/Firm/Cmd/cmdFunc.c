@@ -1073,6 +1073,9 @@ int cmdDiagTimerHelp (void *str)
 extern miv_plic_instance_t g_plic;
 unsigned char abcde[(256+4)];
 //@@@1
+#define ROI_SENSIOR_CHIP_ID			(3)
+#define ROI_SENSIOR_REG_HOLD		(0)
+#define ROI_SENSIOR_ACC_TMG			(1)
 
 //**********************************************************************************
 //	Debug
@@ -1140,6 +1143,149 @@ int cmdFuncDebug (void *str)
 		DEBUG_PRINT_FORCE("Time = %d\n", timeData);
 		#endif
 
+#if 0
+		// センサレジスタアクセス
+		{
+			unsigned char adrs, data8;
+			int acTmg = ROI_SENSIOR_ACC_TMG;
+			int regHold = ROI_SENSIOR_REG_HOLD;
+			unsigned char id = ROI_SENSIOR_CHIP_ID;
+			unsigned int i;
+			unsigned int data, offset, size;
+			int selector;
+
+			selector = 0;
+			offset = 4;
+			size = 2048;
+			
+			for (i=0; i<data32; i++)
+			{
+				if ((i%10000) == 0)
+					DEBUG_PRINT_FORCE ("Loop = %d\n", i);
+
+				#if 0				
+				// Heightオフセット下位設定
+				adrs = SENSOR_REG_ROI_V1_POS_ADRS1 + selector * SENSOR_REG_ROI_INTERVAL;
+				data = offset & SENSOR_REG_ROI_HEIGHT_START_LOWER_MASK;
+				if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				// Heightオフセット上位設定
+				adrs = SENSOR_REG_ROI_V1_POS_ADRS2 + selector * SENSOR_REG_ROI_INTERVAL;
+				data = (offset >> 8) & SENSOR_REG_ROI_HEIGHT_START_UPPER_MASK;
+				if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				// Heightサイズ下位設定
+				adrs = SENSOR_REG_ROI_V1_WIDTH_ADRS1 + selector * SENSOR_REG_ROI_INTERVAL;
+				data = size & SENSOR_REG_ROI_HEIGHT_SIZE_LOWER_MASK;
+				if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				// Heightサイズ上位設定
+				adrs = SENSOR_REG_ROI_V1_WIDTH_ADRS2 + selector * SENSOR_REG_ROI_INTERVAL;
+				data = (size >> 8) & SENSOR_REG_ROI_HEIGHT_SIZE_UPPER_MASK;
+				if ((status = sensorRegWriteByte (id, adrs, data, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+				#endif
+
+				adrs = SENSOR_REG_ROI_ON1_ADRS;
+
+				// Read
+				if ((status = sensorRegReadByte (id, adrs, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				if (data8 != 3)
+				{
+					DEBUG_PRINT_FORCE("Error. Loop = %d\n", i);
+					DEBUG_PRINT_FORCE("data = 0x%x\n", data8);
+					
+					
+					//msDelay (1000);
+
+					// Read
+					//if ((status = sensorRegReadByte (id, adrs, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+						//goto _DONE;
+
+					//DEBUG_PRINT_FORCE("Retry id = 0x%x, adrs = 0x%x, data = 0x%x\n", id, adrs, data);
+
+					goto _DONE;
+				}
+				
+				// Write
+				if ((status = sensorRegWriteByte (id, adrs, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+				
+				usDelay (10);
+				
+				// Read
+				if ((status = sensorRegReadByte (id, adrs+1, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				// Write
+				if ((status = sensorRegWriteByte (id, adrs+1, data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+			}
+		}
+#endif
+
+#if 1
+		// センサレジスタアクセス
+		{
+			unsigned char adrs, data8;
+			int acTmg = ROI_SENSIOR_ACC_TMG;
+			int regHold = ROI_SENSIOR_REG_HOLD;
+			unsigned char id = ROI_SENSIOR_CHIP_ID;
+			unsigned int i;
+			unsigned int data, offset, size;
+			int selector;
+
+			selector = 0;
+			offset = 4;
+			size = 2048;
+			
+			for (i=0; i<data32; i++)
+			{
+				if ((i%10000) == 0)
+					DEBUG_PRINT_FORCE ("Loop = %d\n", i);
+
+
+				adrs = 3;
+				// Read
+				if ((status = sensorRegReadByte (id, adrs, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				usDelay (10);
+
+				// Read
+				if ((status = sensorRegReadByte (id, adrs+1, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+				if (data8 != 3)
+				{
+					DEBUG_PRINT_FORCE("Error. Loop = %d\n", i);
+					DEBUG_PRINT_FORCE("data = 0x%x\n", data8);
+					
+					
+					//msDelay (1000);
+
+					// Read
+					//if ((status = sensorRegReadByte (id, adrs, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+						//goto _DONE;
+
+					//DEBUG_PRINT_FORCE("Retry id = 0x%x, adrs = 0x%x, data = 0x%x\n", id, adrs, data);
+
+					goto _DONE;
+				}
+				
+			
+				// Read
+				if ((status = sensorRegReadByte (id, adrs+2, &data8, acTmg, regHold)) != AVAL_STATUS_SUCCESS)
+					goto _DONE;
+
+			}
+		}
+#endif
 	}
 	else
 	{
